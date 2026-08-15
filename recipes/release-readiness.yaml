@@ -1,0 +1,14 @@
+version: 1
+id: release-readiness
+name: Release readiness
+description: Audit packaging, documentation, tests, and public-release risks.
+stopOnValidationFailure: true
+steps:
+  - name: audit
+    prompt: |
+      Audit {{cwd}} as a public release candidate. Check installation, package contents, licenses,
+      secrets, generated artifacts, documentation, CI, and backward compatibility. Context: {{input}}.
+  - name: repair
+    prompt: |
+      Implement the release-blocking fixes found in the audit. Keep the package installable from a clean checkout.
+    validate: [all]

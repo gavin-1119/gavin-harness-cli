@@ -1,39 +1,31 @@
 import React from 'react'
 import { Box, Text } from 'ink'
 import type { BannerFacts } from '../banner-facts.js'
+import {
+  PRODUCT_MARK, PRODUCT_NAME, PRODUCT_UPDATE_NOTES, PRODUCT_WELCOME, THEME,
+} from '../brand.js'
 import type { TuiControllerSnapshot } from '../controller.js'
 import { WELCOME_BOX_MIN } from '../layout.js'
-import { WelcomeBox, HorizontalRule } from './WelcomeBox.js'
-import { Whale } from './Whale.js'
+import { HorizontalRule, WelcomeBox } from './WelcomeBox.js'
+import { BrandMark } from './BrandMark.js'
+import { PixelMascot } from './PixelMascot.js'
 
-const BRAND_COLOR = '#4D6BFE'
-
-function LeftColumn({ model, cwd }: { readonly model: string; readonly cwd: string }): React.JSX.Element {
-  return (
-    <Box flexDirection="column" alignItems="center" justifyContent="center" flexGrow={1}>
-      <Whale />
-      <Text bold>Welcome back!</Text>
-      <Text dimColor wrap="truncate-end">{model}</Text>
-      <Text dimColor wrap="truncate-start">{cwd}</Text>
-    </Box>
-  )
-}
-
-function RightColumn({ bannerFacts }: { readonly bannerFacts?: BannerFacts }): React.JSX.Element {
+function WelcomeContent({ version, model, cwd }: {
+  readonly version: string | undefined
+  readonly model: string
+  readonly cwd: string
+}): React.JSX.Element {
   return (
     <Box flexDirection="column">
-      <Text color={BRAND_COLOR}>快速上手</Text>
-      <Text wrap="truncate-end">输入 / 打开命令菜单，Enter 发送</Text>
-      <Text wrap="truncate-end">输入 /help 查看全部命令</Text>
-      {bannerFacts?.latest === undefined ? null : (
-        <>
-          <HorizontalRule />
-          <Text color={BRAND_COLOR} wrap="truncate-end">本次更新 v{bannerFacts.latest.version}</Text>
-          {bannerFacts.latest.bullets.map(bullet => (
-            <Text key={bullet} wrap="truncate-end">• {bullet}</Text>
-          ))}
-        </>
-      )}
+      <Text bold color={THEME.text} wrap="truncate-end">{PRODUCT_WELCOME}</Text>
+      <Text color={THEME.muted} wrap="truncate-end">
+        <Text color={THEME.accent}>{version === undefined ? PRODUCT_NAME : `${PRODUCT_NAME} v${version}`}</Text>  ·  {model}
+      </Text>
+      <Text color={THEME.muted} wrap="truncate-start">{cwd}</Text>
+      <HorizontalRule />
+      <Text color={THEME.accent}>本次更新</Text>
+      {PRODUCT_UPDATE_NOTES.map(note => <Text key={note} wrap="truncate-end">• {note}</Text>)}
+      <Text color={THEME.muted}>输入任务开始  <Text color={THEME.accent}>/</Text> 打开命令</Text>
     </Box>
   )
 }
@@ -47,20 +39,20 @@ export function Header({ snapshot, columns, bannerFacts }: {
   if (columns < WELCOME_BOX_MIN) {
     return (
       <Box flexDirection="column" marginBottom={1}>
-        <Box><Whale /><Text bold color={BRAND_COLOR}> DeepSeek Harness</Text></Box>
-        <Text>{model}</Text>
+        <Box><BrandMark /><Text bold color={THEME.accent}> {PRODUCT_NAME}</Text></Box>
+        <Text color={THEME.muted}>{model}  ·  / 打开命令</Text>
       </Box>
     )
   }
 
-  const title = `DeepSeek Harness${bannerFacts?.version === undefined ? '' : ` v${bannerFacts.version}`}`
+  const title = `${PRODUCT_MARK} ${PRODUCT_NAME}`
   return (
     <Box marginBottom={1}>
       <WelcomeBox
         title={title}
         width={columns - 2}
-        left={<LeftColumn model={model} cwd={snapshot.cwd} />}
-        right={<RightColumn {...bannerFacts === undefined ? {} : { bannerFacts }} />}
+        left={<PixelMascot />}
+        right={<WelcomeContent version={bannerFacts?.version} model={model} cwd={snapshot.cwd} />}
       />
     </Box>
   )

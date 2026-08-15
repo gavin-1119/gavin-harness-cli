@@ -25,7 +25,7 @@ describe('slash command composer', () => {
     await new Promise(resolve => setTimeout(resolve, 0))
     const frame = view.lastFrame() ?? ''
     expect(frame).toContain('/compact')
-    expect(frame.indexOf('❯ /')).toBeLessThan(frame.indexOf('/compact'))
+    expect(frame.indexOf('› /')).toBeLessThan(frame.indexOf('/compact'))
     view.stdin.write('\u001B[B')
     await new Promise(resolve => setTimeout(resolve, 0))
     view.stdin.write('\r')
@@ -47,7 +47,7 @@ describe('slash command composer', () => {
     view.stdin.write('/')
     await new Promise(resolve => setTimeout(resolve, 0))
 
-    expect(view.lastFrame()).toContain('❯ /')
+    expect(view.lastFrame()).toContain('› /')
     expect(view.lastFrame()).not.toContain('/compact')
   })
 })

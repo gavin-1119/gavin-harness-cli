@@ -23,17 +23,30 @@ import type { ApprovalOutcome } from '@deepseek-ai/dsh-user-approval'
 import { UserQuestionError, type AskUserQuestionRequest } from '@deepseek-ai/dsh-user-questions'
 import type {} from '@deepseek-ai/cordis-plugin-loader'
 import type {} from '@deepseek-ai/dsh-cmdline'
+import { PRODUCT_NAME } from './brand.js'
+import { CheckpointManager, formatCheckpointList } from './checkpoints.js'
 import { TuiController, type TuiDecisionHandlers, type TuiServices } from './controller.js'
 import type { LocalCommandDefinition, TranscriptNode } from './controller-types.js'
 import { runInkMode } from './ink-mode.js'
 import { runLineMode, type TerminalIo } from './line-mode.js'
+import { runMachineMode } from './machine-mode.js'
+import {
+  formatManagedMcp, McpManager, parseHeaderEnv, type LoaderLike, type ManagedMcpServer,
+} from './mcp-manager.js'
 import { exportSessionArchive } from './export-session.js'
+import { formatPermissionPolicy, PermissionPolicyStore, type PolicyAction } from './permission-policy.js'
+import { initializeProject } from './project-init.js'
+import { loadProjectConfig, projectConfigPath, updateProjectConfig, type HarnessProjectConfig } from './project-config.js'
+import { buildRepoMap } from './repo-map.js'
+import { formatRecipe, formatRecipeList, RecipeRegistry, renderRecipePrompt } from './recipes.js'
 import type { TuiStartupValues } from './startup.js'
 import { presentSessionEvent, type ToolCallPresentation } from './event-presenter.js'
 import { answerQuestions, parseTerminalInput, renderSessionEvent } from './terminal-ui.js'
+import { formatValidationResults, runValidation } from './validation.js'
 import {
-  credentialsOperation, messageFeedbackOperation, modelsOperation, sessionSearchOperation, settingsOperation,
-  type CredentialsLike, type MessageFeedbackLike, type SettingsLike,
+  credentialsOperation, doctorOperation, messageFeedbackOperation, modelReadinessNotice,
+  modelsOperation, sessionSearchOperation, settingsOperation,
+  type CredentialsLike, type MessageFeedbackLike, type PluginInventoryLike, type SettingsLike,
 } from './operations.js'
 
 export const name = 'tui-runner'
@@ -60,61 +73,86 @@ export const inject = [
 ]
 
 export const TERMINAL_COMMANDS = [
-  { name: 'attach', description: 'Attach an image to the next prompt', source: 'terminal', hint: '<path>' },
-  { name: 'credentials', description: 'Inspect or update credential references', source: 'terminal', hint: '<status|set|unset> …' },
-  { name: 'exit', description: 'Quit the terminal session', source: 'terminal' },
-  { name: 'export', description: 'Export this session and descendants as ZIP', source: 'terminal', hint: '[path]' },
-  { name: 'help', description: 'Show terminal commands', source: 'terminal' },
-  { name: 'job-kill', description: 'Stop a background job', source: 'terminal', hint: '<job-id>' },
-  { name: 'job-read', description: 'Read background job output', source: 'terminal', hint: '<job-id>' },
-  { name: 'jobs', description: 'List background jobs', source: 'terminal' },
-  { name: 'model', description: 'Show or switch this session model', source: 'terminal', hint: '[provider model]' },
-  { name: 'models', description: 'List active model providers and models', source: 'terminal' },
-  { name: 'message-feedback', description: 'List or change assistant-message feedback', source: 'terminal', hint: '[list|put|delete] …' },
-  { name: 'new', description: 'Start a new persisted session', source: 'terminal' },
-  { name: 'plugins', description: 'List loaded Harness plugins', source: 'terminal' },
-  { name: 'preset', description: 'Start a new session with an agent preset', source: 'terminal', hint: '<preset-id>' },
-  { name: 'presets', description: 'List available agent presets', source: 'terminal' },
-  { name: 'rename', description: 'Rename the active session', source: 'terminal', hint: '<title>' },
-  { name: 'resume', description: 'Resume a persisted session', source: 'terminal', hint: '<session-id>' },
-  { name: 'sessions', description: 'List or full-text search persisted sessions', source: 'terminal', hint: '[query]' },
-  { name: 'settings', description: 'Inspect or edit redacted Harness settings', source: 'terminal', hint: '[show|set|unset] …' },
-  { name: 'skills', description: 'List user-invocable skills', source: 'terminal' },
-  { name: 'subagents', description: 'List subagent providers', source: 'terminal' },
-  { name: 'stats', description: 'Show whole-session usage and timing statistics', source: 'terminal' },
-  { name: 'trajectory', description: 'Show the durable session event trajectory', source: 'terminal' },
-  { name: 'workspace', description: 'Start a session in another workspace', source: 'terminal', hint: '<path>' },
+  { name: 'attach', description: '为下一条任务添加图片', source: 'terminal', hint: '<path>' },
+  { name: 'checkpoint', description: '创建安全的工作区检查点', source: 'terminal', hint: '[label]' },
+  { name: 'checkpoints', description: '查看工作区检查点', source: 'terminal' },
+  { name: 'config', description: '查看当前项目配置', source: 'terminal' },
+  { name: 'credentials', description: '查看或更新凭据引用', source: 'terminal', hint: '<status|set|unset> …' },
+  { name: 'doctor', description: '检查模型、凭据和 MCP 状态', source: 'terminal' },
+  { name: 'exit', description: '退出终端会话', source: 'terminal' },
+  { name: 'export', description: '将会话及子会话导出为 ZIP', source: 'terminal', hint: '[path]' },
+  { name: 'help', description: '查看全部终端命令', source: 'terminal' },
+  { name: 'init', description: '创建项目配置、策略和 Recipe 示例', source: 'terminal' },
+  { name: 'job-kill', description: '停止后台任务', source: 'terminal', hint: '<job-id>' },
+  { name: 'job-read', description: '查看后台任务输出', source: 'terminal', hint: '<job-id>' },
+  { name: 'jobs', description: '查看后台任务', source: 'terminal' },
+  { name: 'map', description: '生成或配置仓库地图', source: 'terminal', hint: '[query|inject on|off]' },
+  { name: 'mcp', description: '管理、测试或重载 MCP 客户端', source: 'terminal', hint: '[list|add|remove|test|reload] …' },
+  { name: 'model', description: '查看或切换当前会话模型', source: 'terminal', hint: '[provider model]' },
+  { name: 'models', description: '查看可用的模型提供方和模型', source: 'terminal' },
+  { name: 'message-feedback', description: '查看或更新模型消息反馈', source: 'terminal', hint: '[list|put|delete] …' },
+  { name: 'new', description: '创建新的持久化会话', source: 'terminal' },
+  { name: 'plugins', description: '查看已加载的 Harness 插件', source: 'terminal' },
+  { name: 'policy', description: '查看或编辑细粒度审批规则', source: 'terminal', hint: '[default|add|remove] …' },
+  { name: 'preset', description: '使用 Agent 预设创建新会话', source: 'terminal', hint: '<preset-id>' },
+  { name: 'presets', description: '查看可用的 Agent 预设', source: 'terminal' },
+  { name: 'rename', description: '重命名当前会话', source: 'terminal', hint: '<title>' },
+  { name: 'recipe', description: '查看或运行可复用 Recipe', source: 'terminal', hint: '<id> [input]' },
+  { name: 'recipes', description: '查看可复用 Recipes', source: 'terminal' },
+  { name: 'restore', description: '恢复检查点并创建新会话', source: 'terminal', hint: '<checkpoint-id>' },
+  { name: 'resume', description: '继续持久化会话', source: 'terminal', hint: '<session-id>' },
+  { name: 'sessions', description: '查看或全文搜索历史会话', source: 'terminal', hint: '[query]' },
+  { name: 'settings', description: '查看或编辑脱敏设置', source: 'terminal', hint: '[show|set|unset] …' },
+  { name: 'skills', description: '查看可调用的 Skills', source: 'terminal' },
+  { name: 'subagents', description: '查看子 Agent 提供方', source: 'terminal' },
+  { name: 'stats', description: '查看会话用量和耗时统计', source: 'terminal' },
+  { name: 'trajectory', description: '查看持久化会话执行轨迹', source: 'terminal' },
+  { name: 'validate', description: '运行配置或自动发现的验证', source: 'terminal', hint: '[check …]' },
+  { name: 'workspace', description: '在其他工作区中创建会话', source: 'terminal', hint: '<path>' },
 ] as const satisfies readonly LocalCommandDefinition[]
 
 type TerminalCommandName = (typeof TERMINAL_COMMANDS)[number]['name']
 
 const HELP = [
-  'Terminal commands:',
-  '  /new                 start a new persisted session',
-  '  /sessions            list persisted sessions',
-  '  /resume <id>          resume a persisted session',
-  '  /rename <title>       rename the active session',
-  '  /model [provider id]  show or switch the model for this session',
-  '  /models               list model providers and advertised models',
-  '  /credentials …        inspect, set, or unset a credential reference',
-  '  /presets              list available agent presets',
-  '  /preset <id>          start a new session with a preset',
-  '  /workspace <path>     start a session in another workspace',
-  '  /attach <image>       attach an image to the next prompt',
-  '  /jobs                 list background jobs',
-  '  /job-read <id>        read background job output',
-  '  /job-kill <id>        stop a background job',
-  '  /skills               list user-invocable skills',
-  '  /subagents            list subagent providers',
-  '  /stats                show session usage and timing statistics',
-  '  /trajectory           show durable session event types',
-  '  /settings …           show or mutate settings through the settings service',
-  '  /message-feedback …  list or change feedback for assistant messages',
-  '  /plugins              list loaded plugins',
-  '  /export [path]        export the session tree and images as ZIP',
-  '  /exit                 quit',
-  'Harness commands and user-invocable skills are discovered dynamically with /.',
-  'Ctrl-C cancels a running turn; press it while idle to quit.',
+  '终端命令：',
+  '  /new                 创建新的持久化会话',
+  '  /sessions            查看历史会话',
+  '  /resume <id>         继续持久化会话',
+  '  /rename <title>      重命名当前会话',
+  '  /model [provider id] 查看或切换当前模型',
+  '  /models              查看模型提供方和可用模型',
+  '  /credentials …       查看、设置或删除凭据引用',
+  '  /doctor              检查模型、凭据和 MCP 状态',
+  '  /init                创建 .gavin-harness 项目配置',
+  '  /config              查看当前项目配置',
+  '  /checkpoint [label]  创建 Shadow Git 工作区快照',
+  '  /checkpoints         查看可恢复的快照',
+  '  /restore <id>        恢复文件并创建新会话',
+  '  /map [query]         查看仓库文件和符号地图',
+  '  /map inject on|off   控制首次任务的地图注入',
+  '  /validate [checks]   运行 lint、typecheck、test 或自定义验证',
+  '  /policy …            查看或编辑细粒度审批规则',
+  '  /recipes             查看可复用 YAML Recipes',
+  '  /recipe <id> [input] 运行 Recipe',
+  '  /presets             查看可用 Agent 预设',
+  '  /preset <id>         使用预设创建新会话',
+  '  /workspace <path>    在其他工作区中创建会话',
+  '  /attach <image>      为下一条任务添加图片',
+  '  /jobs                查看后台任务',
+  '  /mcp …               管理、测试或重载 MCP 客户端',
+  '  /job-read <id>       查看后台任务输出',
+  '  /job-kill <id>       停止后台任务',
+  '  /skills              查看可调用 Skills',
+  '  /subagents           查看子 Agent 提供方',
+  '  /stats               查看会话用量和耗时',
+  '  /trajectory          查看持久化会话执行轨迹',
+  '  /settings …          查看或修改设置',
+  '  /message-feedback … 查看或更新模型消息反馈',
+  '  /plugins             查看已加载插件',
+  '  /export [path]       将会话树和图片导出为 ZIP',
+  '  /exit                退出',
+  'Harness 命令和用户 Skills 会自动加入 / 命令菜单。',
+  'Agent 执行中按 Ctrl+C 取消；空闲时按 Ctrl+C 退出。',
 ].join('\n')
 
 function processIo(): TerminalIo {
@@ -186,6 +224,43 @@ function line(io: TerminalIo, text = ''): void {
   io.write(text + '\n')
 }
 
+function commandArguments(input: string): string[] {
+  const values: string[] = []
+  let current = ''
+  let quote: '"' | "'" | undefined
+  let escaping = false
+  const push = (): void => {
+    if (current !== '') values.push(current)
+    current = ''
+  }
+  for (const character of input) {
+    if (escaping) {
+      current += character
+      escaping = false
+      continue
+    }
+    if (character === '\\' && quote !== "'") {
+      escaping = true
+      continue
+    }
+    if (quote !== undefined) {
+      if (character === quote) quote = undefined
+      else current += character
+      continue
+    }
+    if (character === '"' || character === "'") {
+      quote = character
+      continue
+    }
+    if (/\s/.test(character)) push()
+    else current += character
+  }
+  if (escaping) current += '\\'
+  if (quote !== undefined) throw new Error('Unterminated quoted argument.')
+  push()
+  return values
+}
+
 interface AgentPresetsLike {
   readonly defaultId: string
   list(): Promise<readonly { readonly id: string; readonly trust: string; readonly broken?: string }[]>
@@ -226,11 +301,20 @@ class HarnessTerminalServices implements TuiServices {
   private decisions: TuiDecisionHandlers | undefined
   private pendingImages: ImageAttachmentRef[] = []
   private presetId: string | undefined
+  private projectConfig: HarnessProjectConfig | undefined
+  private checkpoints: CheckpointManager | undefined
+  private activeCheckpointId: string | undefined
+  private checkpointWarning: string | undefined
+  private permissionPolicy: PermissionPolicyStore | undefined
+  private recipes: RecipeRegistry | undefined
+  private mcp: McpManager | undefined
+  private repoMapInjected = false
 
   constructor(
     private readonly ctx: Context,
     private readonly io: TerminalIo,
     private readonly lineOutput: boolean,
+    private readonly machineMode = false,
   ) {}
 
   private get agent(): Agent {
@@ -240,9 +324,17 @@ class HarnessTerminalServices implements TuiServices {
 
   async start(resume?: string): Promise<void> {
     await this.ctx.get('loader')?.await()
+    this.mcp = new McpManager(this.ctx.get('loader') as unknown as LoaderLike)
     this.installRuntimeHooks()
     await this.open(resume)
-    if (this.lineOutput) line(this.io, 'DeepSeek Harness terminal. Type /help for commands.')
+    if (this.lineOutput) line(this.io, `${PRODUCT_NAME} terminal. Type /help for commands.`)
+  }
+
+  async startupNotice(): Promise<string | undefined> {
+    return await modelReadinessNotice(
+      this.ctx.get('credentials') as CredentialsLike,
+      this.selection?.current ?? {},
+    )
   }
 
   listCommands(): readonly CommandDescriptor[] {
@@ -274,7 +366,7 @@ class HarnessTerminalServices implements TuiServices {
   }
 
   connectDecisions(handlers: TuiDecisionHandlers): () => void {
-    if (!this.lineOutput) this.decisions = handlers
+    if (!this.lineOutput && !this.machineMode) this.decisions = handlers
     return () => { this.decisions = undefined }
   }
 
@@ -316,13 +408,22 @@ class HarnessTerminalServices implements TuiServices {
     const name: TerminalCommandName = command.name
     switch (name) {
       case 'attach': return await this.attachImage(args)
+      case 'checkpoint': return this.checkpointCommand(args)
+      case 'checkpoints': return formatCheckpointList(this.checkpoints?.list() ?? [])
+      case 'config': return `${projectConfigPath(this.agent.session.header.cwd ?? process.cwd())}\n${JSON.stringify(await loadProjectConfig(this.agent.session.header.cwd ?? process.cwd()), null, 2)}`
       case 'credentials': return await credentialsOperation(this.ctx.get('credentials') as CredentialsLike, args)
+      case 'doctor': return await doctorOperation(
+        this.ctx.get('credentials') as CredentialsLike,
+        this.selection?.current ?? {},
+        this.ctx.get('pluginInventory') as PluginInventoryLike | undefined,
+      )
       case 'exit': return undefined
       case 'export': return `Exported ${await exportSessionArchive(this.ctx, this.agent, args)}`
       case 'help': return HELP
+      case 'init': return await this.initCommand()
       case 'job-kill': {
         if (args === '') return 'Usage: /job-kill <job-id>'
-        return `Job ${args}: ${this.ctx.jobs.kill(JobId(args), this.agent, 'stopped from dsh-cli')}`
+        return `Job ${args}: ${this.ctx.jobs.kill(JobId(args), this.agent, 'stopped from gavin-harness')}`
       }
       case 'job-read': {
         if (args === '') return 'Usage: /job-read <job-id>'
@@ -330,6 +431,8 @@ class HarnessTerminalServices implements TuiServices {
         return `${result.text}\n${this.formatJob(result.snapshot)}`.trim()
       }
       case 'jobs': return this.jobsText()
+      case 'map': return await this.mapCommand(args)
+      case 'mcp': return await this.mcpCommand(args)
       case 'model': {
         if (parsed.kind !== 'model') throw new Error('invalid /model invocation')
         return await this.modelCommand(parsed.provider, parsed.model)
@@ -349,6 +452,7 @@ class HarnessTerminalServices implements TuiServices {
         const inventory = this.ctx.get('pluginInventory') as PluginInventoryGateway | undefined
         return inventory === undefined ? 'Plugin inventory is not mounted.' : JSON.stringify(inventory.list(), null, 2)
       }
+      case 'policy': return await this.policyCommand(args)
       case 'preset': {
         if (args === '') return 'Usage: /preset <preset-id>'
         await this.open(undefined, this.agent.session.header.cwd ?? process.cwd(), args)
@@ -361,6 +465,9 @@ class HarnessTerminalServices implements TuiServices {
         await this.ctx.sessions.flush(this.agent.session)
         return `Session title: ${renamed.title}`
       }
+      case 'recipe': return await this.recipeCommand(args)
+      case 'recipes': return formatRecipeList(await this.recipeRegistry().list())
+      case 'restore': return await this.restoreCommand(args)
       case 'resume': {
         if (parsed.kind !== 'resume' || parsed.sessionId === '') return 'Usage: /resume <session-id>'
         await this.open(parsed.sessionId)
@@ -388,6 +495,11 @@ class HarnessTerminalServices implements TuiServices {
         return stats === undefined ? 'Session statistics are not mounted.' : JSON.stringify(stats, null, 2)
       }
       case 'trajectory': return this.agent.session.events.map(event => `${event.seq}\t${event.type}`).join('\n') || 'No session events.'
+      case 'validate': return formatValidationResults(await runValidation(
+        this.agent.session.header.cwd ?? process.cwd(),
+        (await loadProjectConfig(this.agent.session.header.cwd ?? process.cwd())).validation.checks,
+        commandArguments(args),
+      ))
       case 'workspace': {
         if (parsed.kind !== 'workspace' || parsed.path === '') return 'Usage: /workspace <path>'
         const workspace = await this.ctx.workspaceRegistry.create(parsed.path)
@@ -402,11 +514,21 @@ class HarnessTerminalServices implements TuiServices {
     }
   }
 
-  async prompt(text: string): Promise<void> {
+  async prompt(text: string): Promise<void | string> {
     if (text === '') return
+    const cwd = this.agent.session.header.cwd ?? process.cwd()
+    this.projectConfig = await loadProjectConfig(cwd)
+    this.activeCheckpointId = undefined
+    this.checkpointWarning = undefined
+    let submitted = text
+    if (this.projectConfig.repoMap.autoInject && !this.repoMapInjected) {
+      const map = await buildRepoMap(cwd, text, { maxChars: this.projectConfig.repoMap.maxChars })
+      submitted = `<repository_map>\n${map}\n</repository_map>\n\n${text}`
+      this.repoMapInjected = true
+    }
     const content: ContentBlock[] = [
       ...this.pendingImages.map(attachment => ({ type: 'image' as const, attachment })),
-      { type: 'text', text },
+      { type: 'text', text: submitted },
     ]
     this.agent.followup(createUserMessage({
       content,
@@ -415,6 +537,44 @@ class HarnessTerminalServices implements TuiServices {
     this.pendingImages = []
     await this.agent.whenIdle()
     await this.ctx.sessions.flush(this.agent.session)
+    return await this.afterTurnValidation()
+  }
+
+  private async afterTurnValidation(): Promise<string | undefined> {
+    const notices: string[] = []
+    if (this.checkpointWarning !== undefined) notices.push(this.checkpointWarning)
+    const checkpointId = this.activeCheckpointId
+    if (checkpointId === undefined || this.checkpoints === undefined || this.projectConfig === undefined) {
+      return notices.length === 0 ? undefined : notices.join('\n')
+    }
+    let changed = false
+    try {
+      changed = this.checkpoints.hasChanges(checkpointId)
+    } catch (error: unknown) {
+      notices.push(`Checkpoint comparison failed: ${error instanceof Error ? error.message : String(error)}`)
+    }
+    if (!changed) return notices.length === 0 ? undefined : notices.join('\n')
+    notices.push(`Checkpoint: ${checkpointId}`)
+    if (!this.projectConfig.validation.afterTurn) return notices.join('\n')
+    const cwd = this.agent.session.header.cwd ?? process.cwd()
+    let results = await runValidation(cwd, this.projectConfig.validation.checks)
+    if (results.some(result => !result.ok) && this.projectConfig.validation.autoRepair) {
+      const failure = formatValidationResults(results)
+      this.agent.followup(createUserMessage({
+        content: [{
+          type: 'text',
+          text: `Automated validation failed after your edits. Fix the failures and rerun the relevant checks.\n\n${failure}`,
+        }],
+        source: { kind: 'user' },
+      }))
+      await this.agent.whenIdle()
+      await this.ctx.sessions.flush(this.agent.session)
+      results = await runValidation(cwd, this.projectConfig.validation.checks)
+      notices.push('Validation after one automatic repair attempt:', formatValidationResults(results))
+    } else {
+      notices.push('Automated validation:', formatValidationResults(results))
+    }
+    return notices.join('\n')
   }
 
   steer(text: string): void {
@@ -451,17 +611,32 @@ class HarnessTerminalServices implements TuiServices {
     this.hooksInstalled = true
     this.ctx.on('session/event', (session, event) => {
       if (session.id !== this.handle?.agent.id) return
+      if (event.type === 'tool/call' && this.activeCheckpointId === undefined && this.projectConfig?.checkpoints.enabled === true) {
+        try {
+          const checkpoint = this.checkpoints?.create(
+            `Before turn ${event.data.turn} tool ${event.data.name}`,
+            String(this.agent.id),
+          )
+          this.activeCheckpointId = checkpoint?.id
+        } catch (error: unknown) {
+          this.checkpointWarning = `Automatic checkpoint failed: ${error instanceof Error ? error.message : String(error)}`
+        }
+      }
       if (this.lineOutput) this.render(event)
       for (const listener of this.eventListeners) listener(event)
     })
     this.ctx.on('approval/request', async (request, next): Promise<ApprovalOutcome> => {
       if (request.agent !== this.handle?.agent) return next()
+      const policy = await this.permissionPolicy?.decide(request.toolName, request.reason ?? '')
+      if (policy?.action === 'allow') return 'allowed-once'
+      if (policy?.action === 'deny') return 'rejected'
       if (this.decisions !== undefined) {
         return await this.decisions.approval({
           toolName: request.toolName,
           ...(request.reason === undefined ? {} : { reason: request.reason }),
         })
       }
+      if (this.machineMode) return 'rejected'
       const reason = request.reason === undefined ? '' : `\n${request.reason}`
       const answer = await this.io.read(`\nAllow ${request.toolName}?${reason}\n[y/N] `)
       return answer?.trim().toLowerCase() === 'y' ? 'allowed-once' : 'rejected'
@@ -470,6 +645,12 @@ class HarnessTerminalServices implements TuiServices {
       ask: async (request: AskUserQuestionRequest) => {
         if (request.agent !== this.handle?.agent) {
           throw new UserQuestionError('terminal can answer only its active session', 'SESSION_NOT_ACTIVE')
+        }
+        if (this.machineMode) {
+          throw new UserQuestionError(
+            'machine mode cannot answer interactive user questions',
+            'MACHINE_MODE_INTERACTION_UNAVAILABLE',
+          )
         }
         if (this.decisions !== undefined) return await this.decisions.questions(request.questions)
         return answerQuestions(request.questions, prompt => this.io.read(`\n${prompt}`))
@@ -507,6 +688,14 @@ class HarnessTerminalServices implements TuiServices {
     this.selection = model.ref
     this.presetId = resolvedPreset.id
     this.pendingImages = []
+    const activeCwd = this.agent.session.header.cwd ?? cwd
+    this.projectConfig = await loadProjectConfig(activeCwd)
+    this.checkpoints = new CheckpointManager(activeCwd, this.projectConfig.checkpoints.maxEntries)
+    this.permissionPolicy = new PermissionPolicyStore(activeCwd)
+    this.recipes = new RecipeRegistry(activeCwd)
+    this.activeCheckpointId = undefined
+    this.checkpointWarning = undefined
+    this.repoMapInjected = false
     await this.refreshSkills()
     if (resume !== undefined) {
       if (this.lineOutput) {
@@ -592,6 +781,189 @@ class HarnessTerminalServices implements TuiServices {
     }).join('\n')
   }
 
+  private checkpointCommand(label: string): string {
+    if (this.checkpoints === undefined) return 'Checkpoint manager is not ready.'
+    const checkpoint = this.checkpoints.create(
+      label === '' ? 'Manual checkpoint' : label,
+      String(this.agent.id),
+    )
+    return `Checkpoint ${checkpoint.id}\n  ${checkpoint.reason}`
+  }
+
+  private async initCommand(): Promise<string> {
+    const cwd = this.agent.session.header.cwd ?? process.cwd()
+    const result = await initializeProject(cwd)
+    this.projectConfig = await loadProjectConfig(cwd)
+    this.checkpoints = new CheckpointManager(cwd, this.projectConfig.checkpoints.maxEntries)
+    this.permissionPolicy = new PermissionPolicyStore(cwd)
+    this.recipes = new RecipeRegistry(cwd)
+    return [
+      'Gavin Code project initialized.',
+      ...result.created.map(path => `  created: ${path}`),
+      ...result.existing.map(path => `  kept existing: ${path}`),
+    ].join('\n')
+  }
+
+  private async mapCommand(args: string): Promise<string> {
+    const cwd = this.agent.session.header.cwd ?? process.cwd()
+    const inject = /^inject\s+(on|off)$/.exec(args)
+    if (inject !== null) {
+      const autoInject = inject[1] === 'on'
+      this.projectConfig = await updateProjectConfig(cwd, current => ({
+        ...current,
+        repoMap: { ...current.repoMap, autoInject },
+      }))
+      this.repoMapInjected = false
+      return `Repository map injection: ${autoInject ? 'on' : 'off'}\n${projectConfigPath(cwd)}`
+    }
+    const config = await loadProjectConfig(cwd)
+    return await buildRepoMap(cwd, args, { maxChars: config.repoMap.maxChars })
+  }
+
+  private async mcpCommand(args: string): Promise<string> {
+    if (this.mcp === undefined) return 'MCP manager is not ready.'
+    const values = commandArguments(args)
+    const action = values[0] ?? 'list'
+    if (action === 'list' || action === 'status') {
+      const configured = formatManagedMcp(await this.mcp.list(), this.mcp.patchPath, this.mcp.storePath)
+      const inventory = this.ctx.get('pluginInventory') as PluginInventoryLike | undefined
+      const loaded = inventory?.list().entries.filter(entry => entry.moduleName.includes('dsh-mcp-client')) ?? []
+      return `${configured}\nLoaded clients:\n${loaded.length === 0
+        ? '  (none)'
+        : loaded.map(entry => `  ${String(entry.entryId)}  ${entry.enabled ? 'enabled' : 'disabled'}  ${entry.fiberPhase ?? 'inactive'}`).join('\n')}`
+    }
+    if (action === 'reload') return await this.mcp.reload()
+    if (action === 'remove') {
+      const serverName = values[1]
+      if (serverName === undefined) return 'Usage: /mcp remove <name>'
+      return await this.mcp.remove(serverName) ? `Removed MCP server ${serverName}.` : `Unknown managed MCP server: ${serverName}`
+    }
+    if (action === 'test') {
+      const serverName = values[1]
+      if (serverName === undefined) return 'Usage: /mcp test <name>'
+      return await this.mcp.test(serverName)
+    }
+    if (action === 'add') {
+      const serverName = values[1]
+      const transport = values[2]
+      if (serverName === undefined || transport === undefined) {
+        return 'Usage: /mcp add <name> stdio <command> [args …] | /mcp add <name> http <url> [Header=ENV …]'
+      }
+      let server: ManagedMcpServer
+      if (transport === 'stdio') {
+        const executable = values[3]
+        if (executable === undefined) return 'Usage: /mcp add <name> stdio <command> [args …]'
+        server = { name: serverName, transport: 'stdio', command: executable, args: values.slice(4) }
+      } else if (transport === 'http' || transport === 'streamable-http') {
+        const url = values[3]
+        if (url === undefined) return 'Usage: /mcp add <name> http <url> [Header=ENV …]'
+        server = { name: serverName, transport: 'streamable-http', url, headers: parseHeaderEnv(values.slice(4)) }
+      } else {
+        return `Unsupported MCP transport: ${transport}`
+      }
+      try {
+        const result = await this.mcp.add(server)
+        return `${result === 'added' ? 'Added' : 'Updated'} MCP server ${serverName} and reloaded managed clients.`
+      } catch (error: unknown) {
+        const saved = (await this.mcp.list()).some(candidate => candidate.name === serverName)
+        if (!saved) throw error
+        return `Saved MCP server ${serverName}, but live reload failed: ${error instanceof Error ? error.message : String(error)}\nRestart gavin-harness after checking the MCP runtime package.`
+      }
+    }
+    return 'Usage: /mcp [list | add <name> <stdio|http> … | remove <name> | test <name> | reload]'
+  }
+
+  private async policyCommand(args: string): Promise<string> {
+    if (this.permissionPolicy === undefined) return 'Permission policy store is not ready.'
+    const values = commandArguments(args)
+    if (values.length === 0 || values[0] === 'list') {
+      return formatPermissionPolicy(
+        await this.permissionPolicy.effective(),
+        this.permissionPolicy.projectPath,
+        this.permissionPolicy.globalPath,
+      )
+    }
+    if (values[0] === 'default') {
+      const action = values[1] as PolicyAction | undefined
+      if (action === undefined || !['allow', 'ask', 'deny'].includes(action)) return 'Usage: /policy default <allow|ask|deny>'
+      await this.permissionPolicy.setDefault(action)
+      return `Project permission default: ${action}`
+    }
+    if (values[0] === 'add') {
+      const action = values[1] as PolicyAction | undefined
+      const tool = values[2]
+      if (action === undefined || !['allow', 'ask', 'deny'].includes(action) || tool === undefined) {
+        return 'Usage: /policy add <allow|ask|deny> <tool-glob> [reason-glob]'
+      }
+      const rule = await this.permissionPolicy.add(action, tool, values[3])
+      return `Added ${rule.id}: ${rule.action} tool=${rule.tool}${rule.reason === undefined ? '' : ` reason=${rule.reason}`}`
+    }
+    if (values[0] === 'remove') {
+      const id = values[1]
+      if (id === undefined) return 'Usage: /policy remove <rule-id>'
+      return await this.permissionPolicy.remove(id) ? `Removed permission rule ${id}.` : `Unknown project rule: ${id}`
+    }
+    if (values[0] === 'reload') return formatPermissionPolicy(
+      await this.permissionPolicy.effective(),
+      this.permissionPolicy.projectPath,
+      this.permissionPolicy.globalPath,
+    )
+    return 'Usage: /policy [list | default <action> | add <action> <tool-glob> [reason-glob] | remove <id> | reload]'
+  }
+
+  private recipeRegistry(): RecipeRegistry {
+    if (this.recipes === undefined) throw new Error('Recipe registry is not ready.')
+    return this.recipes
+  }
+
+  private async recipeCommand(args: string): Promise<string> {
+    const values = commandArguments(args)
+    if (values.length === 0) return 'Usage: /recipe [show] <id> [input]'
+    const show = values[0] === 'show'
+    const id = show ? values[1] : values[0]
+    if (id === undefined) return 'Usage: /recipe show <id>'
+    const recipe = await this.recipeRegistry().get(id)
+    if (recipe === undefined) return `Unknown recipe: ${id}`
+    if (show) return formatRecipe(recipe)
+    const input = values.slice(1).join(' ')
+    const cwd = this.agent.session.header.cwd ?? process.cwd()
+    const config = await loadProjectConfig(cwd)
+    const report: string[] = [`Recipe ${recipe.id}: ${recipe.name}`]
+    for (const [index, step] of recipe.steps.entries()) {
+      report.push(`Step ${index + 1}/${recipe.steps.length}: ${step.name}`)
+      const notice = await this.prompt(renderRecipePrompt(step, cwd, input))
+      if (notice !== undefined) report.push(notice)
+      if (step.validate.length === 0) continue
+      const requestedChecks = step.validate.includes('all') ? [] : step.validate
+      let results = await runValidation(cwd, config.validation.checks, requestedChecks)
+      if (results.some(result => !result.ok)) {
+        const failure = formatValidationResults(results)
+        const repair = await this.prompt(`Recipe step ${step.name} failed validation. Fix these failures:\n\n${failure}`)
+        if (repair !== undefined) report.push(repair)
+        results = await runValidation(cwd, config.validation.checks, requestedChecks)
+      }
+      report.push(formatValidationResults(results))
+      if (recipe.stopOnValidationFailure && results.some(result => !result.ok)) {
+        report.push(`Recipe stopped after ${step.name}.`)
+        break
+      }
+    }
+    return report.join('\n\n')
+  }
+
+  private async restoreCommand(id: string): Promise<string> {
+    if (id === '') return 'Usage: /restore <checkpoint-id>'
+    if (this.checkpoints === undefined) return 'Checkpoint manager is not ready.'
+    const cwd = this.agent.session.header.cwd ?? process.cwd()
+    const result = this.checkpoints.restore(id, String(this.agent.id))
+    await this.open(undefined, cwd)
+    return [
+      `Restored checkpoint ${result.restored.id}.`,
+      `Safety checkpoint: ${result.safetyCheckpoint.id}`,
+      'A fresh session was started so the model does not continue with stale file context.',
+    ].join('\n')
+  }
+
   private async presetsText(): Promise<string> {
     const presets = this.ctx.get('agentPresets') as AgentPresetsLike
     const rows = await presets.list()
@@ -666,11 +1038,14 @@ export function apply(ctx: Context, config: TuiStartupValues): void {
   const exit = ctx.get('appExit')
   if (exit === undefined) throw new Error('tui-runner: the launcher must provide ctx.appExit')
   const io = internals.createIo()
-  const interactive = internals.isInteractive()
-  const controller = new TuiController(new HarnessTerminalServices(ctx, io, !interactive))
-  const running = interactive ? internals.runInk(controller, config) : runLineMode(controller, io, config)
+  const machine = config.output !== undefined
+  const interactive = !machine && internals.isInteractive()
+  const controller = new TuiController(new HarnessTerminalServices(ctx, io, !interactive && !machine, machine))
+  const running: Promise<void | number> = machine
+    ? runMachineMode(controller, io, config)
+    : interactive ? internals.runInk(controller, config) : runLineMode(controller, io, config)
   void running.then(
-    () => { io.close(); exit(0) },
+    (code) => { io.close(); exit(typeof code === 'number' ? code : 0) },
     (error: unknown) => {
       io.error(`dsh tui: ${error instanceof Error ? error.message : String(error)}\n`)
       io.close()

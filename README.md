@@ -1,175 +1,146 @@
-# deepseek-harness-cli
+# Gavin Code
 
-A Claude Code-style terminal interface for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness). It keeps the official `dsh` installation as the runtime and maps terminal actions to the same Harness services used by the Web surface.
+A focused, customizable terminal coding agent built on the official
+[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) runtime.
+It combines an Ink terminal UI with sessions, tools, approvals, skills, subagents,
+MCP servers, safe workspace checkpoints, repository maps, validation loops,
+machine-readable output, and reusable YAML recipes.
 
-![Terminal interface](docs/assets/terminal.png)
+> Independent community project. It is not an official DeepSeek release.
 
-中文文档： [README.zh.md](README.zh.md)
+![Gavin Code terminal interface](docs/assets/terminal.png)
 
-## What it provides
+[中文说明](README.zh.md) · [API setup](docs/API_SETUP.md) · [Command reference](docs/commands.md) ·
+[Architecture](docs/ARCHITECTURE.md) · [Security](SECURITY.md) ·
+[UI customization](UI_DESIGN.md)
 
-- An Ink-based interactive interface with a Claude Code-style welcome box, compact 🐳 mark, quick-start tips, and release notes.
-- Type `/` to open a downward command menu; use arrow keys and Enter to select.
-- Type another message while DeepSeek is working to steer the active turn at its next step boundary.
-- Live Todo updates are rendered in place with pending, active, and completed states.
-- Use `/subagents` to inspect available providers and child sessions.
-- Persisted sessions, resume, rename, search, export, workspace switching, image attachments, jobs, skills, subagents, approvals, questions, models, credentials, presets, settings, plugins, MCP tools, statistics, and feedback.
-- The official Harness command registry remains authoritative for `/permission`, `/plan`, `/goal`, `/feedback`, workflows, and commands contributed by plugins.
-- The original Web interface is untouched. This package creates a separate `dsh-cli` profile.
+## Highlights
+
+- Interactive terminal UI with searchable slash-command menu.
+- DeepSeek Harness sessions, models, credentials, tools, skills, jobs, approvals, and subagents.
+- Shadow-Git checkpoints outside the project, with safety snapshots before restore.
+- Symbol-oriented repository maps with a bounded context budget.
+- Detected or project-defined lint, typecheck, and test commands, with optional repair loops.
+- Project and global `allow` / `ask` / `deny` approval policies.
+- Managed stdio and Streamable HTTP MCP servers without storing header secrets.
+- JSON and JSONL modes with stable result objects and exit codes.
+- Built-in and project-level YAML recipes.
+- Centralized branding and theme tokens for building a completely different UI.
 
 ## Requirements
 
-- macOS, Linux, or Windows terminal
-- Node.js 22 or newer
-- npm and pnpm available on `PATH`
-- `@deepseek-ai/dsh` 0.1.0-rc.6 or a later compatible 0.1 release
+- Node.js `>=22.13.0`
+- Git
+- pnpm for source development
+- `@deepseek-ai/dsh >=0.1.0-rc.6 <0.2.0`
+- A model credential, such as `DEEPSEEK_API_KEY`
 
 ## Install
 
-Install the official runtime first, then this terminal package:
+From a cloned repository:
 
 ```bash
-npm install -g @deepseek-ai/dsh
-npm install -g https://github.com/Richard-Yang0130/deepseek-harness-cli/archive/refs/heads/main.tar.gz
+npm install --global @deepseek-ai/dsh@0.1.0-rc.6
+corepack enable
+pnpm install --frozen-lockfile
+pnpm verify
+npm install --global .
+gavin-harness doctor
+gavin-harness
 ```
 
-Start it from the project directory you want the agent to work in:
+After this package is published, users can instead run:
 
 ```bash
-dsh-cli
+npm install --global gavin-harness-cli
+gavin-harness
 ```
 
-The first launch creates an isolated `dsh-cli` profile and installs this bundle into it. Later launches reuse that profile. Your existing Web profile and `dsh web` continue to work normally.
-
-Start with a prompt or resume a session:
+Install the current GitHub version directly with:
 
 ```bash
-dsh-cli "inspect this repository"
-dsh-cli --resume <session-id>
-dsh-cli doctor
+npm install --global github:gavin-1119/gavin-harness-cli
 ```
 
-`doctor` checks the `dsh` version and profile state without opening the interface.
+The first launch creates an isolated `gavin-harness` DSH profile. It does not
+modify the default profile used by `dsh web`.
 
-## Everyday use
+## Connect the DeepSeek API
 
-- Enter sends a prompt.
-- Enter during a running turn steers that turn instead of starting a second turn.
-- `/` opens the command menu below the composer.
-- Up/Down selects a command; Enter completes it; Esc closes the menu.
-- `/subagents` lists providers and child-session state.
-- Ctrl+C cancels the running turn. Press Ctrl+C while idle to exit.
+Do not paste an API key into a prompt or slash command. On macOS/zsh, read it without displaying it or saving it in shell history,
+then launch Gavin Code from the same shell:
 
-Common commands:
-
-```text
-/new
-/sessions [query]
-/resume <session-id>
-/models
-/model <provider> <model>
-/presets [list|read|copy|remove]
-/preset <preset-id>
-/settings [show|set|unset]
-/credentials <status|set|unset> ...
-/workspace <path>
-/attach <image-path>
-/jobs
-/stats
-/message-feedback ...
-/trajectory
-/export [path]
-/plugins
+```zsh
+read -s "SOURCE_DEEPSEEK_KEY?DeepSeek API Key: "
+export SOURCE_DEEPSEEK_KEY
+echo
+gavin-harness
 ```
 
-Credential values are never printed. To store one, first place it in an environment variable and reference that variable:
-
-```bash
-export SOURCE_DEEPSEEK_KEY='your-key'
-dsh-cli
-```
-
-Then run:
+Inside the terminal:
 
 ```text
 /credentials set DEEPSEEK_API_KEY SOURCE_DEEPSEEK_KEY
+/models
+/model deepseek-official deepseek-chat
+/doctor
 ```
 
-See [the complete command reference](docs/commands.md), [capability mapping](docs/capability-matrix.md), and [troubleshooting](docs/troubleshooting.md).
+Use the exact identifiers shown by `/models` if they differ. After `/doctor` passes, submit a normal prompt to verify a real remote
+request. The credential value is never printed by `/doctor` or `/credentials status`.
 
-## MCP servers
+See [the complete API setup guide](docs/API_SETUP.md) for Bash, PowerShell, cleanup, verification, and troubleshooting.
 
-`dsh-cli` can load the official `@deepseek-ai/dsh-mcp-client` shipped with `dsh`. No server is enabled by default because a stdio MCP server is a trusted process that runs outside the agent sandbox.
+## Start a project
 
-Launch `dsh-cli` once so the isolated profile exists, exit, then edit:
+Run Gavin Code in the repository you want to work on, then initialize its
+project configuration:
 
 ```text
-$DSH_HOME/profiles/dsh-cli/cordis.patch.yml
+/init
+/config
+/policy list
+/recipes
 ```
 
-When `DSH_HOME` is unset, the default is `$HOME/.dsh`. The file is a Cordis patch array. For a stdio server, add one instance like this:
+`/init` creates `.gavin-harness/config.json`, `permissions.json`, and a starter
+recipe without overwriting existing files. Commit these files if the same policy
+and workflows should be shared by the team.
 
-```yaml
-- insert:
-    - id: mcp-example
-      name: '@deepseek-ai/dsh-mcp-client'
-      config:
-        serverName: example
-        transport: stdio
-        command: npx
-        args: ['-y', 'your-mcp-server-package']
-        env:
-          MCP_TOKEN: !!js process.env.MCP_TOKEN
-```
-
-For a Streamable HTTP server:
-
-```yaml
-- insert:
-    - id: mcp-example-http
-      name: '@deepseek-ai/dsh-mcp-client'
-      config:
-        serverName: example_http
-        transport: streamable-http
-        url: http://127.0.0.1:3000/mcp
-        headers:
-          Authorization: !!js '`Bearer ${process.env.MCP_TOKEN}`'
-```
-
-Use a unique `serverName` matching `[A-Za-z0-9_-]{1,32}` for every live server. Restart `dsh-cli` after editing the patch; this profile disables hot reload. Discovered tools become native Harness tools named `mcp__<serverName>__<tool>`. `/plugins` confirms that the client instance loaded, but there is currently no `/mcp` command or terminal server-health view. MCP calls without a specialized presenter appear with their raw tool name and JSON arguments.
-
-Keep credentials in environment variables as shown above—do not write secret values directly into the YAML file. If initial connection fails, the default `failOnStartupError: false` allows the CLI to start without that server's tools.
-
-## How it works
-
-`dsh-cli` is a small launcher plus a terminal-only Cordis bundle. On first use it runs the equivalent of:
+## Automation
 
 ```bash
-dsh plugin --profile dsh-cli add file:<installed-package>
-dsh --profile dsh-cli
+gavin-harness --json "summarize this repository"
+gavin-harness --jsonl "run the release-readiness recipe"
 ```
 
-The `file:` install is important: it places the bundle inside the profile so its Harness peer imports resolve to the running `dsh` installation. The package does not copy the Web application or fork the Harness runtime.
+`--json` writes one result object. `--jsonl` streams phase and transcript events,
+then a final `result` event. Exit code `0` means success, `1` means an agent/runtime
+failure, and `2` means invalid automation input. See
+[docs/AUTOMATION.md](docs/AUTOMATION.md).
 
-## Update and uninstall
+Machine mode never blocks for terminal input: approval requests left at `ask` are
+rejected, while trusted requests can be permitted through explicit project policy.
 
-```bash
-npm update -g deepseek-harness-cli
-npm uninstall -g deepseek-harness-cli
-```
+## Customize or embed the framework
 
-For a GitHub installation, reinstall the archive to update:
+Product identity and theme tokens live in `src/brand.ts`; UI components live in
+`src/components`; the Harness bridge stays in `src/controller.ts` and
+`src/index.ts`. Core framework modules are exported as package subpaths, including
+`gavin-harness-cli/checkpoints`, `mcp-manager`, `permission-policy`, `project-config`,
+`recipes`, `repo-map`, and `validation`.
 
-```bash
-npm install -g https://github.com/Richard-Yang0130/deepseek-harness-cli/archive/refs/heads/main.tar.gz
-```
+See [UI_DESIGN.md](UI_DESIGN.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+before replacing the terminal interface.
 
-The isolated profile remains under `$DSH_HOME/profiles/dsh-cli` (default `$HOME/.dsh/profiles/dsh-cli`) until you remove it yourself.
+## Project status
 
-## Status
+Version `0.3.0` is a complete public framework baseline. It has a CI matrix for
+Linux, macOS, and Windows, but the DSH runtime itself is still a release candidate.
+Pin compatible versions and read [docs/RELEASE.md](docs/RELEASE.md) before publishing.
 
-This is an independent community terminal surface, not an official DeepSeek release. It requires the official `dsh` package and follows its public service contracts. See [CHANGELOG.md](CHANGELOG.md) for release details.
+## Attribution
 
-## License
-
-MIT
+Derived from [Richard-Yang0130/deepseek-harness-cli](https://github.com/Richard-Yang0130/deepseek-harness-cli)
+under the MIT License. The preserved upstream documentation is in
+[docs/upstream](docs/upstream/UPSTREAM.md). See [NOTICE.md](NOTICE.md).

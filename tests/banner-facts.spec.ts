@@ -34,7 +34,7 @@ describe('banner facts', () => {
   })
 
   it('reads package and changelog facts independently', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'dsh-cli-banner-'))
+    const root = await mkdtemp(join(tmpdir(), 'gavin-harness-banner-'))
     await writeFile(join(root, 'package.json'), JSON.stringify({ version: '0.2.0' }))
     await writeFile(join(root, 'CHANGELOG.md'), '## 0.2.0 — 2026-08-14\n\n- New welcome box\n')
     await expect(readBannerFacts(root)).resolves.toEqual({
@@ -44,7 +44,7 @@ describe('banner facts', () => {
   })
 
   it('never throws and preserves version when the changelog is missing', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'dsh-cli-banner-'))
+    const root = await mkdtemp(join(tmpdir(), 'gavin-harness-banner-'))
     await writeFile(join(root, 'package.json'), JSON.stringify({ version: '0.2.0' }))
     await expect(readBannerFacts(root)).resolves.toEqual({ version: '0.2.0' })
     await expect(readBannerFacts(join(root, 'missing'))).resolves.toEqual({})

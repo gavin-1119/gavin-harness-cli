@@ -11,6 +11,12 @@ describe('tui startup arguments', () => {
     expect(parseTuiStartup([])).toEqual({})
   })
 
+  it('selects one machine-readable output mode', () => {
+    expect(parseTuiStartup(['--jsonl', 'inspect', 'the', 'repo']))
+      .toEqual({ output: 'jsonl', prompt: 'inspect the repo' })
+    expect(() => parseTuiStartup(['--json', '--jsonl', 'prompt'])).toThrow('cannot be used together')
+  })
+
   it('rejects an empty resume id', () => {
     expect(() => parseTuiStartup(['--resume', ''])).toThrow('session id')
   })

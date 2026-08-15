@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "default": "ask",
+  "rules": [
+    {
+      "id": "deny-destructive",
+      "tool": "*",
+      "reason": "*destructive*",
+      "action": "deny",
+      "description": "Reject approval requests explicitly described as destructive."
+    },
+    {
+      "id": "ask-shell",
+      "tool": "*bash*",
+      "action": "ask",
+      "description": "Keep shell approval requests interactive."
+    }
+  ]
+}

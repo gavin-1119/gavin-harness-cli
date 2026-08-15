@@ -1,10 +1,12 @@
 import React from 'react'
 import { Box, Text } from 'ink'
+import { THEME } from '../brand.js'
 import type { TuiCommand } from '../controller-types.js'
 
 function sourceLabel(source: TuiCommand['source']): string {
-  if (source === 'harness') return 'dsh'
-  return source
+  if (source === 'harness') return '内置'
+  if (source === 'terminal') return '终端'
+  return '技能'
 }
 
 export function CommandMenu({ commands, selected }: {
@@ -15,12 +17,12 @@ export function CommandMenu({ commands, selected }: {
   return (
     <Box flexDirection="column" paddingLeft={2}>
       {commands.slice(start, start + 8).map((command, index) => (
-        <Text key={`${command.source}:${command.name}`} wrap="truncate-end" {...index + start === selected ? { color: '#4D6BFE' as const } : {}}>
-          {index + start === selected ? '❯' : ' '} /{command.name}{command.hint === undefined ? '' : ` ${command.hint}`}
-          <Text dimColor>  {command.description}  [{sourceLabel(command.source)}]</Text>
+        <Text key={`${command.source}:${command.name}`} wrap="truncate-end" {...index + start === selected ? { color: THEME.accent } : { color: THEME.text }}>
+          {index + start === selected ? '›' : ' '} /{command.name}{command.hint === undefined ? '' : ` ${command.hint}`}
+          <Text color={THEME.muted}>  {command.description}  · {sourceLabel(command.source)}</Text>
         </Text>
       ))}
-      {commands.length === 0 ? <Text dimColor>  No matching commands</Text> : null}
+      {commands.length === 0 ? <Text color={THEME.muted}>  没有匹配的命令</Text> : null}
     </Box>
   )
 }

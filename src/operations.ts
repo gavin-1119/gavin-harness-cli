@@ -19,6 +19,103 @@ export interface CredentialsLike {
   unset(ref: never): Promise<void>
 }
 
+export interface PluginInventoryLike {
+  list(): {
+    readonly entries: readonly {
+      readonly entryId: unknown
+      readonly moduleName: string
+      readonly enabled: boolean
+      readonly fiberPhase: string | null
+    }[]
+  }
+}
+
+export interface ModelSelectionLike {
+  readonly provider?: string
+  readonly model?: string
+}
+
+const PROVIDER_CREDENTIALS: Readonly<Record<string, string>> = {
+  'deepseek-official': 'DEEPSEEK_API_KEY',
+}
+
+export function credentialRefForProvider(provider?: string): string | undefined {
+  return provider === undefined ? undefined : PROVIDER_CREDENTIALS[provider]
+}
+
+export async function modelReadinessNotice(
+  credentials: CredentialsLike,
+  selection: ModelSelectionLike,
+): Promise<string | undefined> {
+  const ref = credentialRefForProvider(selection.provider)
+  if (ref === undefined) return undefined
+  const status = await credentials.describe(ref as never)
+  return status.configured
+    ? undefined
+    : `Model ${selection.provider}/${selection.model ?? '(not selected)'} is selected, but ${ref} is missing. Run /doctor for setup steps.`
+}
+
+export async function doctorOperation(
+  credentials: CredentialsLike,
+  selection: ModelSelectionLike,
+  inventory?: PluginInventoryLike,
+): Promise<string> {
+  const provider = selection.provider
+  const model = selection.model
+  const ref = credentialRefForProvider(provider)
+  const credential = ref === undefined ? undefined : await credentials.describe(ref as never)
+  const entries = inventory?.list().entries ?? []
+  const mcpEntries = entries.filter(entry => entry.moduleName.includes('dsh-mcp-client'))
+  const lines = [
+    'Gavin Code readiness',
+    `  model: ${provider === undefined ? 'not selected' : `${provider}/${model ?? '(not selected)'}`}`,
+  ]
+  if (ref === undefined) {
+    lines.push(`  credential: ${provider === undefined ? 'not checked until a model is selected' : 'provider-specific check unavailable'}`)
+  } else {
+    const source = credential?.source === undefined ? '' : `, source: ${credential.source}`
+    lines.push(`  credential ${ref}: ${credential?.configured === true ? 'configured' : 'missing'}${source}`)
+  }
+  lines.push(`  MCP clients: ${mcpEntries.length === 0 ? 'none configured' : `${mcpEntries.length} configured`}`)
+  if (provider === undefined) {
+    lines.push('  result: select a model with /model <provider> <model>')
+  } else if (credential?.configured === false) {
+    lines.push(
+      '  result: blocked until the credential is configured',
+      `  fix: export SOURCE_DEEPSEEK_KEY='your-api-key'`,
+      `       /credentials set ${ref} SOURCE_DEEPSEEK_KEY`,
+      '       /doctor',
+    )
+  } else if (ref === undefined) {
+    lines.push('  result: model selected; send a small prompt to verify this provider credential')
+  } else {
+    lines.push('  result: ready for model requests')
+  }
+  return lines.join('\n')
+}
+
+export function mcpStatusOperation(inventory: PluginInventoryLike | undefined, configPath: string): string {
+  const entries = inventory?.list().entries.filter(entry => entry.moduleName.includes('dsh-mcp-client')) ?? []
+  const lines = [
+    'MCP status',
+    `  config: ${configPath}`,
+  ]
+  if (entries.length === 0) {
+    lines.push(
+      '  clients: none configured',
+      '  next: add an @deepseek-ai/dsh-mcp-client entry to the profile patch, then restart gavin-harness',
+      '  guide: docs/commands.md#mcp-client-instances',
+    )
+  } else {
+    lines.push('  clients:')
+    for (const entry of entries) {
+      lines.push(`    - ${String(entry.entryId)}  ${entry.enabled ? 'enabled' : 'disabled'}  ${entry.fiberPhase ?? 'inactive'}`)
+    }
+    lines.push('  note: plugin state confirms loading, not server health or discovered tools')
+  }
+  return lines.join('\n')
+}
+
 interface FeedbackItem {
   readonly messageId: string
   readonly rating?: string

@@ -16,7 +16,7 @@ describe('transcript todo list', () => {
     }]} />)
 
     expect(view.lastFrame()).toContain('○ Waiting')
-    expect(view.lastFrame()).toContain('● Working')
+    expect(view.lastFrame()).toContain('◉ Working')
     expect(view.lastFrame()).toContain('✓ Finished')
   })
 })

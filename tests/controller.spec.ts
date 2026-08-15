@@ -18,6 +18,14 @@ function services(overrides: Partial<TuiServices> = {}): TuiServices {
 }
 
 describe('TUI controller dispatch', () => {
+  it('publishes the model readiness notice after startup', async () => {
+    const controller = new TuiController(services({
+      startupNotice: async () => 'Configure DEEPSEEK_API_KEY before prompting.',
+    }))
+    await controller.start()
+    expect(controller.snapshot().notice).toContain('DEEPSEEK_API_KEY')
+  })
+
   it('publishes and settles approval requests through the active panel', async () => {
     let decisions: TuiDecisionHandlers | undefined
     const controller = new TuiController(services({
@@ -178,7 +186,7 @@ describe('TUI controller dispatch', () => {
     }))
     await controller.submit('/missing')
     expect(prompts).toEqual([])
-    expect(controller.snapshot().notice).toBe('Unknown command: /missing')
+    expect(controller.snapshot().notice).toBe('未知命令：/missing')
   })
 
   it('steers an active agent turn without ending the running phase', async () => {
@@ -214,7 +222,7 @@ describe('TUI controller dispatch', () => {
     await controller.submit('/compact')
 
     expect(executed).toEqual([])
-    expect(controller.snapshot().notice).toBe('Slash commands are unavailable while DeepSeek is working.')
+    expect(controller.snapshot().notice).toBe('Agent 执行中暂时无法使用斜杠命令。')
     expect(controller.snapshot().phase).toBe('running')
 
     prompt.resolve()

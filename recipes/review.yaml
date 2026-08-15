@@ -1,0 +1,16 @@
+version: 1
+id: review
+name: Repository review
+description: Inspect a repository, prioritize actionable risks, and verify the current state.
+stopOnValidationFailure: true
+steps:
+  - name: inspect
+    prompt: |
+      Review the repository at {{cwd}}. Focus on: {{input}}.
+      Read the existing implementation and tests before reporting findings.
+      Prioritize correctness, security, data loss, and missing verification.
+  - name: verify
+    prompt: |
+      Re-check every actionable finding against the source. If the requested scope authorizes edits,
+      implement the justified fixes. Summarize evidence and any remaining limitations.
+    validate: [all]
