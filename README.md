@@ -27,7 +27,7 @@ machine-readable output, and reusable YAML recipes.
 
 ## Requirements
 
-- Node.js `>=22.12.0`
+- Node.js `>=22.13.0`
 - Git
 - pnpm for source development
 - `@deepseek-ai/dsh >=0.1.0-rc.6 <0.2.0`

@@ -2,7 +2,7 @@
 
 ## Development setup
 
-Use Node.js `>=22.12.0`, Git, and pnpm `11.19.0` (Corepack is recommended).
+Use Node.js `>=22.13.0`, Git, and pnpm `11.19.0` (Corepack is recommended).
 
 ```bash
 corepack enable

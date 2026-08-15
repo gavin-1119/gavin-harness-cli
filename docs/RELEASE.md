@@ -45,7 +45,7 @@ Create release notes from `CHANGELOG.md` and attach the `.tgz` produced by the L
 ## npm publish
 
 Authenticate with an npm account that uses 2FA, run `npm publish --dry-run`, then publish from the exact verified commit. The package
-declares public access, Node `>=22.12.0`, and optional DSH/Cordis peers. Keep the DSH compatibility range narrow until upstream exits
+declares public access, Node `>=22.13.0`, and optional DSH/Cordis peers. Keep the DSH compatibility range narrow until upstream exits
 release candidate status.
 
 ## Version policy

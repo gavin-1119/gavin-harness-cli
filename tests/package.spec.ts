@@ -10,9 +10,11 @@ describe('public package', () => {
       files?: string[]
       exports?: Record<string, unknown>
       repository?: { url?: string }
+      engines?: { node?: string }
     }
     expect(manifest.name).toBe('gavin-harness-cli')
     expect(manifest.repository?.url).toBe('git+https://github.com/gavin-1119/gavin-harness-cli.git')
+    expect(manifest.engines?.node).toBe('>=22.13.0')
     expect(manifest.bin).toEqual({ 'gavin-harness': 'bin/gavin-harness.js' })
     expect(manifest.dsh?.bundle?.patch).toBe('./cordis.patch.yml')
     expect(manifest.files).toContain('cordis.patch.yml')

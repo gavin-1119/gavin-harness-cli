@@ -24,7 +24,7 @@
 
 ## 环境要求
 
-- Node.js `22.12.0` 或更高版本
+- Node.js `22.13.0` 或更高版本
 - Git
 - 源码开发使用 pnpm
 - `@deepseek-ai/dsh >=0.1.0-rc.6 <0.2.0`
@@ -177,7 +177,7 @@ pnpm pack
 ```
 
 `pnpm verify` 会依次执行类型检查、lint、隐私扫描、全部测试和正式构建。GitHub Actions 在 Linux、macOS、
-Windows 的 Node 22.12 环境重复这套验证，并保存打包产物。
+Windows 的 Node 22.13 环境重复这套验证，并保存打包产物。
 
 ## 文档导航
 

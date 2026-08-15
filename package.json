@@ -20,7 +20,7 @@
   },
   "keywords": ["deepseek", "dsh", "terminal", "tui", "cli", "ai-agent", "gavin"],
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=22.13.0"
   },
   "bin": {
     "gavin-harness": "bin/gavin-harness.js"
