@@ -67,6 +67,33 @@ describe('gavin-harness launcher', () => {
     ])
   })
 
+  it('refreshes a same-version profile when a new compiled module is missing', async () => {
+    const home = await mkdtemp(join(tmpdir(), 'gavin-harness-digest-'))
+    const packageRoot = await mkdtemp(join(tmpdir(), 'gavin-harness-digest-package-'))
+    const profile = join(home, 'profiles', 'gavin-harness')
+    const installed = join(profile, 'node_modules', 'gavin-harness-cli')
+    const required = [
+      'index.js', 'startup.js', 'checkpoints.js', 'machine-mode.js', 'mcp-manager.js', 'permission-policy.js',
+      'project-config.js', 'project-init.js', 'recipes.js', 'repo-map.js', 'validation.js',
+    ]
+
+    for (const root of [packageRoot, installed]) {
+      await mkdir(join(root, 'lib'), { recursive: true })
+      await writeFile(join(root, 'package.json'), JSON.stringify({ version: '0.3.0' }))
+      await writeFile(join(root, 'cordis.patch.yml'), '[]\n')
+      for (const file of required) await writeFile(join(root, 'lib', file), '')
+    }
+    await mkdir(join(packageRoot, 'lib', 'components'), { recursive: true })
+    await writeFile(join(packageRoot, 'lib', 'components', 'PixelMascot.js'), 'export const mascot = true\n')
+    await mkdir(profile, { recursive: true })
+    await writeFile(join(profile, 'package.json'), JSON.stringify({
+      dependencies: { [MCP_CLIENT_PACKAGE]: MCP_CLIENT_VERSION },
+      dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', 'gavin-harness-cli'] } },
+    }))
+
+    expect(await profileNeedsBootstrap(home, packageRoot)).toBe(true)
+  })
+
   it('checks, installs, and forwards argument arrays without a shell', async () => {
     const home = await mkdtemp(join(tmpdir(), 'gavin-harness-run-'))
     const calls: Array<{ args: readonly string[]; inherited: boolean }> = []

@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process'
-import { access, readFile } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
+import { access, readFile, readdir } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -68,6 +69,35 @@ async function packageVersion(root: string): Promise<string | undefined> {
   }
 }
 
+async function listBundleFiles(root: string, relative = ''): Promise<string[]> {
+  const directory = join(root, relative)
+  const entries = await readdir(directory, { withFileTypes: true })
+  const files: string[] = []
+  for (const entry of entries) {
+    const path = join(relative, entry.name)
+    if (entry.isDirectory()) files.push(...await listBundleFiles(root, path))
+    if (entry.isFile()) files.push(path)
+  }
+  return files
+}
+
+async function bundleDigest(root: string): Promise<string | undefined> {
+  try {
+    const files = ['cordis.patch.yml', ...(await listBundleFiles(join(root, 'lib'))).map(file => join('lib', file))]
+      .sort((left, right) => left.localeCompare(right))
+    const hash = createHash('sha256')
+    for (const file of files) {
+      hash.update(file)
+      hash.update('\0')
+      hash.update(await readFile(join(root, file)))
+      hash.update('\0')
+    }
+    return hash.digest('hex')
+  } catch {
+    return undefined
+  }
+}
+
 async function profileState(dshHome: string, packageRoot: string): Promise<ProfileState> {
   try {
     const manifest = JSON.parse(await readFile(
@@ -77,9 +107,11 @@ async function profileState(dshHome: string, packageRoot: string): Promise<Profi
     const bundles = manifest.dsh?.profile?.bundles
     const bundleRegistered = Array.isArray(bundles) && bundles.includes(BUNDLE_NAME)
     const installedRoot = join(dshHome, 'profiles', PROFILE_NAME, 'node_modules', BUNDLE_NAME)
-    const [expectedVersion, installedVersion, fileChecks] = await Promise.all([
+    const [expectedVersion, installedVersion, expectedDigest, installedDigest, fileChecks] = await Promise.all([
       packageVersion(packageRoot),
       packageVersion(installedRoot),
+      bundleDigest(packageRoot),
+      bundleDigest(installedRoot),
       Promise.all(REQUIRED_BUNDLE_FILES.map(async file => {
         try {
           await access(join(installedRoot, file))
@@ -92,6 +124,7 @@ async function profileState(dshHome: string, packageRoot: string): Promise<Profi
     const bundleNeedsRefresh = bundleRegistered && (
       expectedVersion === undefined
       || installedVersion !== expectedVersion
+      || (expectedDigest !== undefined && installedDigest !== expectedDigest)
       || fileChecks.some(present => !present)
     )
     const mcpReady = typeof manifest.dependencies?.[MCP_CLIENT_PACKAGE] === 'string'

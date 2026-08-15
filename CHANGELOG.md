@@ -6,6 +6,7 @@ All notable changes to this project are documented here.
 
 - Rebrand the terminal as Gavin Code with a compact Chinese-first black and fluorescent-green interface.
 - Add an original pixel robot and a two-column welcome panel with version, greeting, and release notes.
+- Refresh the isolated runtime profile when same-version compiled bundle files change or new modules are added.
 - Document secure DeepSeek API setup for zsh, Bash, and PowerShell, including model selection and troubleshooting.
 - Add external Shadow Git checkpoints, automatic first-tool snapshots, checkpoint listing, and safety-first restore.
 - Add a bounded, query-aware repository map with symbol extraction for common languages.
