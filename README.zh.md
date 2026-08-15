@@ -8,7 +8,7 @@
 
 ![Gavin Code 终端界面](docs/assets/terminal.png)
 
-[命令手册](docs/commands.md) · [配置说明](docs/CONFIGURATION.md) ·
+[API 接入](docs/API_SETUP.zh.md) · [命令手册](docs/commands.md) · [配置说明](docs/CONFIGURATION.md) ·
 [系统架构](docs/ARCHITECTURE.md) · [安全说明](SECURITY.md) · [UI 改造](UI_DESIGN.md)
 
 ## 它现在已经具备什么
@@ -64,11 +64,13 @@ npm install --global github:gavin-1119/gavin-harness-cli
 
 ## 配置模型能力
 
-安装成功不等于已经有模型能力。模型调用仍需要有效 API Key。为了避免把密钥写进 shell 历史，先从环境变量
-传给 Harness 凭据服务：
+安装成功不等于已经有模型能力。模型调用仍需要有效 API Key。不要把 Key 粘贴进任务或斜杠命令；在 macOS/zsh
+中使用隐藏输入，再从同一个终端启动 Gavin Code：
 
-```bash
-export SOURCE_DEEPSEEK_KEY="你的 DeepSeek API Key"
+```zsh
+read -s "SOURCE_DEEPSEEK_KEY?请输入 DeepSeek API Key: "
+export SOURCE_DEEPSEEK_KEY
+echo
 gavin-harness
 ```
 
@@ -76,10 +78,15 @@ gavin-harness
 
 ```text
 /credentials set DEEPSEEK_API_KEY SOURCE_DEEPSEEK_KEY
+/models
+/model deepseek-official deepseek-chat
 /doctor
 ```
 
-`/doctor` 会检查当前模型、凭据和 MCP 是否就绪，但不会显示密钥内容。
+如果 `/models` 显示的标识不同，以它的准确输出为准。`/doctor` 通过后，再发送一条普通任务验证真实远程请求。
+`/doctor` 和 `/credentials status` 都不会显示密钥内容。
+
+Bash、PowerShell、环境变量清理和常见报错处理见[完整 API 接入说明](docs/API_SETUP.zh.md)。
 
 ## 在一个项目里开始使用
 

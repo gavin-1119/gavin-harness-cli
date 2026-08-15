@@ -10,7 +10,7 @@ machine-readable output, and reusable YAML recipes.
 
 ![Gavin Code terminal interface](docs/assets/terminal.png)
 
-[中文说明](README.zh.md) · [Command reference](docs/commands.md) ·
+[中文说明](README.zh.md) · [API setup](docs/API_SETUP.md) · [Command reference](docs/commands.md) ·
 [Architecture](docs/ARCHITECTURE.md) · [Security](SECURITY.md) ·
 [UI customization](UI_DESIGN.md)
 
@@ -65,13 +65,15 @@ npm install --global github:gavin-1119/gavin-harness-cli
 The first launch creates an isolated `gavin-harness` DSH profile. It does not
 modify the default profile used by `dsh web`.
 
-## Configure the DeepSeek credential
+## Connect the DeepSeek API
 
-Gavin Code never asks you to paste a secret into a slash command. Export the
-value through the shell, then let the Harness credential service store it:
+Do not paste an API key into a prompt or slash command. On macOS/zsh, read it without displaying it or saving it in shell history,
+then launch Gavin Code from the same shell:
 
-```bash
-export SOURCE_DEEPSEEK_KEY="your-key"
+```zsh
+read -s "SOURCE_DEEPSEEK_KEY?DeepSeek API Key: "
+export SOURCE_DEEPSEEK_KEY
+echo
 gavin-harness
 ```
 
@@ -79,10 +81,15 @@ Inside the terminal:
 
 ```text
 /credentials set DEEPSEEK_API_KEY SOURCE_DEEPSEEK_KEY
+/models
+/model deepseek-official deepseek-chat
 /doctor
 ```
 
-The credential value is never printed by `/doctor` or `/credentials status`.
+Use the exact identifiers shown by `/models` if they differ. After `/doctor` passes, submit a normal prompt to verify a real remote
+request. The credential value is never printed by `/doctor` or `/credentials status`.
+
+See [the complete API setup guide](docs/API_SETUP.md) for Bash, PowerShell, cleanup, verification, and troubleshooting.
 
 ## Start a project
 
