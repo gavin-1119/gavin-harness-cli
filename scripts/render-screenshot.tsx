@@ -2,6 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import React from 'react'
 import { render } from 'ink-testing-library'
 import { Box, Text } from 'ink'
+import stringWidth from 'string-width'
 import { THEME } from '../src/brand.js'
 import { CommandMenu } from '../src/components/CommandMenu.js'
 import { Header } from '../src/components/Header.js'
@@ -47,9 +48,27 @@ const escape = (text: string): string => text
 const lines = frame.split('\n')
 const width = 1320
 const lineHeight = 22
+const cellWidth = 9.64
 const height = 76 + lines.length * lineHeight + 34
+const headerRightColor = (value: string): string => {
+  if (value.includes('本次更新')) return THEME.accent
+  if (value.includes('Gavin Code v') || value.includes('/workspace/') || value.includes('输入任务开始')) return THEME.muted
+  return THEME.text
+}
 const body = lines.map((value, index) => {
-  const color = index === 0 || index === 3 || value.includes('›') || value.includes('◆ 就绪')
+  const middleRail = value.indexOf('│', 1)
+  const lastRail = value.lastIndexOf('│')
+  if (value.startsWith('│') && middleRail > 0 && lastRail > middleRail) {
+    const left = value.slice(0, middleRail + 1)
+    const right = value.slice(middleRail + 1, lastRail)
+    const rightX = 42 + stringWidth(left) * cellWidth
+    const lastX = width - 10
+    const y = 70 + index * lineHeight
+    return `<text x="42" y="${y}" fill="${THEME.accent}">${escape(left)}</text>`
+      + `<text x="${rightX}" y="${y}" fill="${headerRightColor(value)}">${escape(right)}</text>`
+      + `<text x="${lastX}" y="${y}" fill="${THEME.accent}">${escape(value.slice(lastRail))}</text>`
+  }
+  const color = value.startsWith('╭') || value.startsWith('╰') || value.includes('›') || value.includes('◆ 就绪')
     ? THEME.accent
     : /^─+$/.test(value) || value.includes('· 终端') || value.includes('/workspace/')
       ? THEME.muted

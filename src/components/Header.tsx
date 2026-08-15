@@ -1,26 +1,31 @@
 import React from 'react'
 import { Box, Text } from 'ink'
 import type { BannerFacts } from '../banner-facts.js'
-import { PRODUCT_MARK, PRODUCT_NAME, PRODUCT_TAGLINE, THEME } from '../brand.js'
+import {
+  PRODUCT_MARK, PRODUCT_NAME, PRODUCT_UPDATE_NOTES, PRODUCT_WELCOME, THEME,
+} from '../brand.js'
 import type { TuiControllerSnapshot } from '../controller.js'
 import { WELCOME_BOX_MIN } from '../layout.js'
-import { WelcomeBox } from './WelcomeBox.js'
+import { HorizontalRule, WelcomeBox } from './WelcomeBox.js'
 import { BrandMark } from './BrandMark.js'
+import { PixelMascot } from './PixelMascot.js'
 
-function PrimaryColumn(): React.JSX.Element {
+function WelcomeContent({ version, model, cwd }: {
+  readonly version: string | undefined
+  readonly model: string
+  readonly cwd: string
+}): React.JSX.Element {
   return (
     <Box flexDirection="column">
-      <Text color={THEME.text}>{PRODUCT_TAGLINE}</Text>
-      <Text color={THEME.muted}>输入任务开始  <Text color={THEME.accent}>/</Text> 打开命令</Text>
-    </Box>
-  )
-}
-
-function ContextColumn({ model, cwd }: { readonly model: string; readonly cwd: string }): React.JSX.Element {
-  return (
-    <Box flexDirection="column">
-      <Text color={THEME.accent} wrap="truncate-start">{model}</Text>
+      <Text bold color={THEME.text} wrap="truncate-end">{PRODUCT_WELCOME}</Text>
+      <Text color={THEME.muted} wrap="truncate-end">
+        <Text color={THEME.accent}>{version === undefined ? PRODUCT_NAME : `${PRODUCT_NAME} v${version}`}</Text>  ·  {model}
+      </Text>
       <Text color={THEME.muted} wrap="truncate-start">{cwd}</Text>
+      <HorizontalRule />
+      <Text color={THEME.accent}>本次更新</Text>
+      {PRODUCT_UPDATE_NOTES.map(note => <Text key={note} wrap="truncate-end">• {note}</Text>)}
+      <Text color={THEME.muted}>输入任务开始  <Text color={THEME.accent}>/</Text> 打开命令</Text>
     </Box>
   )
 }
@@ -40,14 +45,14 @@ export function Header({ snapshot, columns, bannerFacts }: {
     )
   }
 
-  const title = `${PRODUCT_MARK} ${PRODUCT_NAME}${bannerFacts?.version === undefined ? '' : ` · v${bannerFacts.version}`}`
+  const title = `${PRODUCT_MARK} ${PRODUCT_NAME}`
   return (
     <Box marginBottom={1}>
       <WelcomeBox
         title={title}
         width={columns - 2}
-        left={<PrimaryColumn />}
-        right={<ContextColumn model={model} cwd={snapshot.cwd} />}
+        left={<PixelMascot />}
+        right={<WelcomeContent version={bannerFacts?.version} model={model} cwd={snapshot.cwd} />}
       />
     </Box>
   )

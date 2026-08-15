@@ -1,8 +1,8 @@
 # Gavin Code UI Design Guide
 
-Gavin Code uses a restrained dark-terminal interface inspired by Linear's information hierarchy and Claude Code's
-direct task flow. The default palette assumes a black terminal background and reserves fluorescent green for identity,
-focus, progress, and successful actions.
+Gavin Code uses a dark terminal interface with an original pixel robot, a two-column welcome panel, and a direct task flow.
+The default palette assumes a black terminal background and reserves fluorescent green for identity, focus, progress, and
+successful actions.
 
 The terminal UI remains a replaceable presentation layer. Harness behavior should stay usable while product identity,
 layout, copy, and colors evolve.
@@ -15,7 +15,8 @@ The visual component map is:
 
 | Component | Responsibility |
 | --- | --- |
-| `Header.tsx` | Compact product identity, model/workspace context, and one-line quick start |
+| `Header.tsx` | Pixel-IP welcome panel, version/model context, release notes, and quick start |
+| `PixelMascot.tsx` | Original Unicode pixel character and portable ASCII fallback |
 | `WelcomeBox.tsx` | Responsive welcome-panel frame |
 | `Composer.tsx` | Prompt input and command-menu entry |
 | `CommandMenu.tsx` | Slash-command search results |

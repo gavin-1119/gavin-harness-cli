@@ -29,13 +29,12 @@ describe('WelcomeBox', () => {
     expect(rail.endsWith('╮')).toBe(true)
   })
 
-  it('renders two quiet columns without a vertical divider', () => {
+  it('renders two columns with a vertical divider', () => {
     const frame = render(
       <WelcomeBox title="Gavin Code" width={72} left={<Text>left</Text>} right={<Text>right</Text>} />,
     ).lastFrame() ?? ''
-    expect(frame).toContain('│ left')
-    expect(frame).toMatch(/left.*right/)
-    expect(frame).not.toMatch(/left.*│.*right/)
+    expect(frame).toContain('left')
+    expect(frame).toMatch(/left.*│ right/)
     expect(frame.split('\n').at(-1)).toMatch(/^╰─+╯$/)
   })
 })
