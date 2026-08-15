@@ -1,6 +1,6 @@
 # MCP management
 
-Gavin Harness manages one `@deepseek-ai/dsh-mcp-client` Loader entry per server while preserving manually authored profile patch
+Gavin Code manages one `@deepseek-ai/dsh-mcp-client` Loader entry per server while preserving manually authored profile patch
 content.
 
 ## Stdio server
@@ -16,7 +16,7 @@ whether the Loader entry exists; it does not launch a full protocol handshake.
 
 ## Streamable HTTP server
 
-Export secrets before starting Gavin Harness:
+Export secrets before starting Gavin Code:
 
 ```bash
 export MCP_TOKEN="secret"

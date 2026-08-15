@@ -45,7 +45,7 @@ export function parseTuiStartup(args: readonly string[]): TuiStartupValues {
 function tuiCommand(): Command {
   return new Command()
     .name('gavin-harness')
-    .description('Start an interactive Gavin Harness terminal session.')
+    .description('Start an interactive Gavin Code terminal session.')
     .helpOption('-h, --help', 'show this help')
     .option('--resume <session>', 'resume a persisted session')
     .option('--json', 'run one prompt and print one JSON result')

@@ -36,7 +36,7 @@ An end-to-end model prompt additionally requires a real provider credential and 
 Create a signed or otherwise attributable version commit and tag only after CI passes:
 
 ```bash
-git tag -a v0.3.0 -m "Gavin Harness CLI 0.3.0"
+git tag -a v0.3.0 -m "Gavin Code 0.3.0"
 git push origin main --follow-tags
 ```
 

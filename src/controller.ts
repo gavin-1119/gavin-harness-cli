@@ -117,7 +117,7 @@ export class TuiController {
       try {
         this.notice = await this.services.startupNotice?.()
       } catch {
-        this.notice = 'Model readiness could not be checked. Run /doctor for details.'
+        this.notice = '无法检查模型就绪状态，请运行 /doctor 查看详情。'
       }
     } finally {
       this.phase = 'idle'
@@ -163,7 +163,7 @@ export class TuiController {
     const match = SLASH_COMMAND.exec(input)
     if (this.phase === 'running') {
       if (match !== null) {
-        this.notice = 'Slash commands are unavailable while the agent is working.'
+        this.notice = 'Agent 执行中暂时无法使用斜杠命令。'
         this.notify()
         return
       }
@@ -175,7 +175,7 @@ export class TuiController {
       if (name === undefined) return
       const command = this.snapshot().commands.find(item => item.name === name)
       if (command === undefined) {
-        this.notice = `Unknown command: /${name}`
+        this.notice = `未知命令：/${name}`
         this.notify()
         return
       }

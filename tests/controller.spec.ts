@@ -186,7 +186,7 @@ describe('TUI controller dispatch', () => {
     }))
     await controller.submit('/missing')
     expect(prompts).toEqual([])
-    expect(controller.snapshot().notice).toBe('Unknown command: /missing')
+    expect(controller.snapshot().notice).toBe('未知命令：/missing')
   })
 
   it('steers an active agent turn without ending the running phase', async () => {
@@ -222,7 +222,7 @@ describe('TUI controller dispatch', () => {
     await controller.submit('/compact')
 
     expect(executed).toEqual([])
-    expect(controller.snapshot().notice).toBe('Slash commands are unavailable while the agent is working.')
+    expect(controller.snapshot().notice).toBe('Agent 执行中暂时无法使用斜杠命令。')
     expect(controller.snapshot().phase).toBe('running')
 
     prompt.resolve()

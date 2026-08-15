@@ -4,6 +4,7 @@ All notable changes to this project are documented here.
 
 ## 0.3.0 — 2026-08-15
 
+- Rebrand the terminal as Gavin Code with a compact Chinese-first black and fluorescent-green interface.
 - Add external Shadow Git checkpoints, automatic first-tool snapshots, checkpoint listing, and safety-first restore.
 - Add a bounded, query-aware repository map with symbol extraction for common languages.
 - Add versioned project configuration and non-destructive `/init` scaffolding.

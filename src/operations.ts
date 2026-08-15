@@ -67,7 +67,7 @@ export async function doctorOperation(
   const entries = inventory?.list().entries ?? []
   const mcpEntries = entries.filter(entry => entry.moduleName.includes('dsh-mcp-client'))
   const lines = [
-    'Gavin Harness readiness',
+    'Gavin Code readiness',
     `  model: ${provider === undefined ? 'not selected' : `${provider}/${model ?? '(not selected)'}`}`,
   ]
   if (ref === undefined) {

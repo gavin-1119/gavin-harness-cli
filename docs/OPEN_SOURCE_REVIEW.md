@@ -2,7 +2,7 @@
 
 更新时间：2026-08-15
 
-这份对比的目标不是把五个项目混成一个大杂烩，而是找出 Gavin Harness 最值得补的产品能力。当前代码仍以
+这份对比的目标不是把五个项目混成一个大杂烩，而是找出 Gavin Code 最值得补的产品能力。当前代码仍以
 DeepSeek Harness 的公开服务为底座；下列项目只用于功能设计与实现思路研究。真正复制代码前必须单独核对
 目标文件的许可证、版权声明和依赖兼容性。
 
@@ -30,7 +30,7 @@ DeepSeek Harness 的公开服务为底座；下列项目只用于功能设计与
 - goose 明确把定制分成配置、Extension 和深度改核心三档，并用 Recipes 承担可复用工作流；这很适合我们
   控制改造成本。来源：[Custom distributions](https://github.com/aaif-goose/goose/blob/main/CUSTOM_DISTROS.md)。
 
-## Gavin Harness 当前状态
+## Gavin Code 当前状态
 
 | 维度 | 状态 | 说明 |
 |---|---|---|

@@ -77,9 +77,9 @@ export class CheckpointManager {
     if (parent !== undefined) commitArgs.push('-p', parent)
     commitArgs.push('-m', reason.slice(0, 200))
     const commit = this.git(commitArgs, {
-      GIT_AUTHOR_NAME: 'Gavin Harness',
+      GIT_AUTHOR_NAME: 'Gavin Code',
       GIT_AUTHOR_EMAIL: 'checkpoint@localhost',
-      GIT_COMMITTER_NAME: 'Gavin Harness',
+      GIT_COMMITTER_NAME: 'Gavin Code',
       GIT_COMMITTER_EMAIL: 'checkpoint@localhost',
     })
     const record: CheckpointRecord = {

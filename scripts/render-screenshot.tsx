@@ -9,11 +9,11 @@ import { StatusLine } from '../src/components/StatusLine.js'
 import type { TuiControllerSnapshot } from '../src/controller.js'
 
 const commands = [
-  ['help', 'Show terminal commands'], ['models', 'List model providers and models'],
-  ['model', 'Switch the session model'], ['sessions', 'List or search sessions'],
-  ['presets', 'Manage agent presets'], ['settings', 'Inspect or edit settings'],
-  ['plugins', 'List loaded Harness plugins'], ['jobs', 'List background jobs'],
-  ['export', 'Export this session as ZIP'], ['trajectory', 'Show durable events'],
+  ['help', '查看全部终端命令'], ['models', '查看可用模型'],
+  ['model', '切换当前会话模型'], ['sessions', '查找历史会话'],
+  ['presets', '管理 Agent 预设'], ['settings', '查看或修改设置'],
+  ['plugins', '查看已加载插件'], ['jobs', '查看后台任务'],
+  ['export', '导出当前会话'], ['trajectory', '查看执行轨迹'],
 ].map(([name, description]) => ({ name: name as string, description: description as string, source: 'terminal' as const }))
 
 const snapshot: TuiControllerSnapshot = {
@@ -27,16 +27,10 @@ function ScreenshotApp(): React.JSX.Element {
       <Header
         snapshot={snapshot}
         columns={100}
-        bannerFacts={{
-          version: '0.1.0',
-          latest: {
-            version: '0.1.0',
-            bullets: ['品牌与界面层已可独立换肤'],
-          },
-        }}
+        bannerFacts={{ version: '0.3.0' }}
       />
       <Box borderStyle="single" borderLeft={false} borderRight={false} paddingX={1}>
-        <Text color={THEME.accent}>❯ /</Text>
+        <Text color={THEME.accent}>› /</Text>
       </Box>
       <CommandMenu commands={commands} selected={0} />
       <StatusLine snapshot={snapshot} columns={104} />
@@ -55,13 +49,18 @@ const width = 1320
 const lineHeight = 22
 const height = 76 + lines.length * lineHeight + 34
 const body = lines.map((value, index) => {
-  const color = index < 8 ? '#8B7CFF' : value.includes('❯') ? '#f2f4ff' : '#c9cce0'
+  const color = index === 0 || index === 3 || value.includes('›') || value.includes('◆ 就绪')
+    ? THEME.accent
+    : /^─+$/.test(value) || value.includes('· 终端') || value.includes('/workspace/')
+      ? THEME.muted
+      : THEME.text
   return `<text x="42" y="${70 + index * lineHeight}" fill="${color}">${escape(value)}</text>`
 }).join('\n')
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
-<rect width="100%" height="100%" rx="22" fill="#181825"/>
+<rect width="100%" height="100%" rx="22" fill="${THEME.background}"/>
+<rect x="0.5" y="0.5" width="${width - 1}" height="${height - 1}" rx="21.5" fill="none" stroke="#17221A"/>
 <circle cx="28" cy="26" r="7" fill="#ff5f57"/><circle cx="51" cy="26" r="7" fill="#febc2e"/><circle cx="74" cy="26" r="7" fill="#28c840"/>
-<text x="${width / 2}" y="31" text-anchor="middle" fill="#8f93aa" font-family="SFMono-Regular, Menlo, monospace" font-size="14">gavin-harness-cli</text>
+<text x="${width / 2}" y="31" text-anchor="middle" fill="${THEME.muted}" font-family="SFMono-Regular, Menlo, monospace" font-size="14">gavin-code</text>
 <g font-family="SFMono-Regular, Menlo, Consolas, monospace" font-size="16" xml:space="preserve">${body}</g>
 </svg>\n`
 const output = new URL('../docs/assets/', import.meta.url)

@@ -1,17 +1,21 @@
-# UI Design Guide
+# Gavin Code UI Design Guide
 
-The terminal UI is a replaceable presentation layer. Harness behavior should remain usable while the product identity,
+Gavin Code uses a restrained dark-terminal interface inspired by Linear's information hierarchy and Claude Code's
+direct task flow. The default palette assumes a black terminal background and reserves fluorescent green for identity,
+focus, progress, and successful actions.
+
+The terminal UI remains a replaceable presentation layer. Harness behavior should stay usable while product identity,
 layout, copy, and colors evolve.
 
 ## Design surface
 
-Start with `src/brand.ts`. It owns the provisional product name, mark, tagline, and theme tokens.
+Start with `src/brand.ts`. It owns the product name, mark, Chinese tagline, and dark-terminal theme tokens.
 
 The visual component map is:
 
 | Component | Responsibility |
 | --- | --- |
-| `Header.tsx` | Product identity, model/workspace context, quick start, release notes |
+| `Header.tsx` | Compact product identity, model/workspace context, and one-line quick start |
 | `WelcomeBox.tsx` | Responsive welcome-panel frame |
 | `Composer.tsx` | Prompt input and command-menu entry |
 | `CommandMenu.tsx` | Slash-command search results |
@@ -26,6 +30,8 @@ The visual component map is:
 - Under 72 columns, render a compact single-line header.
 - Hide session and then model metadata before removing the primary state.
 - Keep command and approval controls usable without mouse input.
+- Do not rely on green for meaning alone; every state also has a text or symbol label.
+- Keep fluorescent green sparse so long transcripts remain readable.
 - Do not render real credentials, private paths, or session identifiers in public screenshots.
 
 ## Safe redesign workflow

@@ -5,7 +5,7 @@ credentials, private prompts, session logs, checkpoint contents, or local filesy
 
 ## Trust boundaries
 
-Gavin Harness is an agent runtime and can execute tools in the current workspace. The DeepSeek Harness approval provider remains
+Gavin Code is an agent runtime and can execute tools in the current workspace. The DeepSeek Harness approval provider remains
 the source of approval requests. Project permission rules can automatically answer those requests, but they cannot intercept a tool
 that the underlying runtime does not submit for approval. Use a least-permissive Harness preset and review the effective policy with
 `/policy list`.

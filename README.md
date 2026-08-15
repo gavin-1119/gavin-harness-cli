@@ -1,12 +1,14 @@
-# Gavin Harness CLI
+# Gavin Code
 
-A GitHub-ready, customizable terminal agent framework built on the official
+A focused, customizable terminal coding agent built on the official
 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) runtime.
 It combines an Ink terminal UI with sessions, tools, approvals, skills, subagents,
 MCP servers, safe workspace checkpoints, repository maps, validation loops,
 machine-readable output, and reusable YAML recipes.
 
 > Independent community project. It is not an official DeepSeek release.
+
+![Gavin Code terminal interface](docs/assets/terminal.png)
 
 [中文说明](README.zh.md) · [Command reference](docs/commands.md) ·
 [Architecture](docs/ARCHITECTURE.md) · [Security](SECURITY.md) ·
@@ -65,7 +67,7 @@ modify the default profile used by `dsh web`.
 
 ## Configure the DeepSeek credential
 
-Gavin Harness never asks you to paste a secret into a slash command. Export the
+Gavin Code never asks you to paste a secret into a slash command. Export the
 value through the shell, then let the Harness credential service store it:
 
 ```bash
@@ -84,7 +86,7 @@ The credential value is never printed by `/doctor` or `/credentials status`.
 
 ## Start a project
 
-Run Gavin Harness in the repository you want to work on, then initialize its
+Run Gavin Code in the repository you want to work on, then initialize its
 project configuration:
 
 ```text

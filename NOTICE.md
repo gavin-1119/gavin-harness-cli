@@ -1,6 +1,6 @@
 # Attribution Notice
 
-Gavin Harness CLI is derived from
+Gavin Code is derived from
 [deepseek-harness-cli](https://github.com/Richard-Yang0130/deepseek-harness-cli), an MIT-licensed project.
 
 The original MIT copyright and permission notice are preserved in `LICENSE`.

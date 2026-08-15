@@ -28,18 +28,16 @@ describe('terminal shell', () => {
   }
 
   it('renders the bordered welcome box and primary status', () => {
-    expect(PRODUCT_MARK).toBe('◈')
+    expect(PRODUCT_MARK).toBe('◆')
     const view = render(<App snapshot={snapshot()} dispatch={() => {}} columns={100} bannerFacts={bannerFacts} />)
     const frame = view.lastFrame() ?? ''
-    expect(frame).toContain('╭─ Gavin Harness v0.1.5 ')
-    expect(frame).toContain('◈')
-    expect(frame).toContain('Your local agent')
-    expect(frame).toContain('workspace')
-    expect(frame).toContain('快速开始')
-    expect(frame).toContain('本次更新 v0.1.0')
-    expect(frame).toContain('新增可换肤品牌层')
+    expect(frame).toContain('╭─ ◆ Gavin Code · v0.1.5 ')
+    expect(frame).toContain('◆')
+    expect(frame).toContain('专注编码，保持清晰')
+    expect(frame).toContain('输入任务开始')
+    expect(frame).not.toContain('本次更新')
     expect(frame).toContain('deepseek-v4-pro')
-    expect(frame).toContain('workspace-write')
+    expect(frame).toContain('工作区可写')
     expect(frame).toContain('example-project')
     expect(frame).not.toMatch(/\/Users\/|session-[0-9a-f-]{16,}/)
   })
@@ -47,17 +45,17 @@ describe('terminal shell', () => {
   it('drops secondary status before primary state at narrow widths', () => {
     const view = render(<App snapshot={snapshot()} dispatch={() => {}} columns={64} bannerFacts={bannerFacts} />)
     const frame = view.lastFrame() ?? ''
-    expect(frame).toContain('workspace-write')
+    expect(frame).toContain('工作区可写')
     expect(frame).not.toContain('example-session')
-    expect(frame).toContain('◈ Gavin Harness')
+    expect(frame).toContain('◆ Gavin Code')
     expect(frame).not.toContain('╭─')
     expect(frame).not.toContain('/workspace/example-project')
   })
 
   it.each([72, 99, 100])('uses the branded welcome box at %i columns', columns => {
     const frame = render(<App snapshot={snapshot()} dispatch={() => {}} columns={columns} />).lastFrame() ?? ''
-    expect(frame).toContain('╭─ Gavin Harness ')
-    expect(frame).toContain('◈')
+    expect(frame).toContain('╭─ ◆ Gavin Code ')
+    expect(frame).toContain('◆')
     expect(frame).not.toContain('⢀⣠⣤⣶')
     expect(frame).not.toContain('本次更新')
   })

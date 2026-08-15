@@ -1,10 +1,12 @@
-# Gavin Harness CLI
+# Gavin Code
 
-一个可以直接放到 GitHub、供别人克隆使用的本地 Agent 终端框架。它以官方
+一个黑色与荧光绿视觉的本地 AI 编程终端，同时也是可以直接放到 GitHub、供别人克隆使用的 Agent 框架。它以官方
 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 为运行内核，在其上提供独立 TUI、
 安全检查点、仓库地图、自动验证、细粒度审批策略、MCP 管理、机器可读输出和 YAML Recipes。
 
-> 这是独立社区项目，不是 DeepSeek 官方产品。当前名称、紫色 `◈` 标识和 UI 都可以替换。
+> 这是独立社区项目，不是 DeepSeek 官方产品。npm 包名和兼容命令仍保留为 `gavin-harness-cli` / `gavin-harness`。
+
+![Gavin Code 终端界面](docs/assets/terminal.png)
 
 [命令手册](docs/commands.md) · [配置说明](docs/CONFIGURATION.md) ·
 [系统架构](docs/ARCHITECTURE.md) · [安全说明](SECURITY.md) · [UI 改造](UI_DESIGN.md)

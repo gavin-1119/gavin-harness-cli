@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react'
 import { Box, Text, useInput } from 'ink'
 import TextInput from 'ink-text-input'
 import type { AppIntent } from '../app.js'
-import { PRODUCT_SHORT_NAME, THEME } from '../brand.js'
+import { THEME } from '../brand.js'
 import { filterCommands } from '../command-catalog.js'
 import type { TuiCommand } from '../controller-types.js'
 import { initialInputState, reduceInput } from '../input-state.js'
@@ -74,12 +74,12 @@ export function Composer({ commands, disabled, running, dispatch }: {
   return (
     <Box flexDirection="column">
       <Box borderStyle="single" borderLeft={false} borderRight={false} paddingX={1}>
-        <Text color={THEME.accent}>❯ </Text>
+        <Text bold color={THEME.accent}>› </Text>
         <TextInput
           value={state.value}
           onChange={(value) => { update({ type: 'change', value }) }}
           onSubmit={submit}
-          placeholder={disabled ? 'Starting…' : running ? `Steer ${PRODUCT_SHORT_NAME}…` : `Ask ${PRODUCT_SHORT_NAME} or type / for commands`}
+          placeholder={disabled ? '正在启动…' : running ? '补充要求，或按 Ctrl+C 取消' : '描述任务，或输入 / 查看命令'}
           focus={!disabled}
         />
       </Box>

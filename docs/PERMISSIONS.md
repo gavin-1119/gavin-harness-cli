@@ -1,6 +1,6 @@
 # Granular permission policy
 
-Gavin Harness layers deterministic `allow`, `ask`, and `deny` rules over DeepSeek Harness approval requests.
+Gavin Code layers deterministic `allow`, `ask`, and `deny` rules over DeepSeek Harness approval requests.
 
 ## Files and precedence
 

@@ -1,6 +1,6 @@
 # Architecture and extension guide
 
-Gavin Harness is a thin product and safety layer over DeepSeek Harness. It does not reimplement the model loop, session storage,
+Gavin Code is a thin product and safety layer over DeepSeek Harness. It does not reimplement the model loop, session storage,
 approval transport, skills, jobs, or subagents.
 
 ```text

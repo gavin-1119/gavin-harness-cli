@@ -41,7 +41,7 @@ gavin-harness doctor
 dsh plugin --profile gavin-harness install
 ```
 
-If a manually edited profile cannot be repaired, move `$DSH_HOME/profiles/gavin-harness` to a backup name and start Gavin Harness
+If a manually edited profile cannot be repaired, move `$DSH_HOME/profiles/gavin-harness` to a backup name and start Gavin Code
 again. Do not delete it until sessions, credentials, recipes, MCP configuration, and checkpoints have been reviewed.
 
 ## A model is visible, but prompts fail
@@ -88,7 +88,7 @@ approval. Choose a stricter `/permission` preset first, then use `/policy` to de
 
 ## Session search behavior differs across installations
 
-Ranked SQLite full-text search is optional in the official base profile. Gavin Harness falls back to a provider-independent,
+Ranked SQLite full-text search is optional in the official base profile. Gavin Code falls back to a provider-independent,
 case-insensitive literal event scan when ranking is unavailable.
 
 ## Terminal is too narrow or rendering is broken

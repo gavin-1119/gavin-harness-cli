@@ -72,7 +72,7 @@ export function DecisionPanel({ panel, dispatch }: {
           value={custom}
           onChange={setCustom}
           onSubmit={(value) => { dispatch({ type: 'answer-question', selected: [], ...(value === '' ? {} : { custom: value }) }) }}
-          placeholder="Type your answer"
+          placeholder="输入你的回答"
         />
       </Box>
     )
@@ -80,13 +80,13 @@ export function DecisionPanel({ panel, dispatch }: {
 
   return (
     <Box flexDirection="column" borderStyle="round" borderColor={THEME.accent} paddingX={1}>
-      <Text bold>{panel.kind === 'approval' ? `Allow ${panel.toolName}?` : panel.prompt}</Text>
+      <Text bold>{panel.kind === 'approval' ? `是否允许 ${panel.toolName}？` : panel.prompt}</Text>
       {panel.kind === 'approval' && panel.reason !== undefined ? <Text dimColor>{panel.reason}</Text> : null}
       {panel.options.map((option, index) => {
         const mark = panel.kind === 'multi-question' ? (checked.includes(option.label) ? '[x]' : '[ ]') : index === selected ? '◉' : '○'
-        return <Text key={option.label} color={index === selected ? THEME.accent : 'white'}>{index === selected ? '❯' : ' '} {mark} {option.label}</Text>
+        return <Text key={option.label} color={index === selected ? THEME.accent : THEME.text}>{index === selected ? '›' : ' '} {mark} {option.label}</Text>
       })}
-      <Text dimColor>↑↓ move  {panel.kind === 'multi-question' ? 'Space toggle  ' : ''}Enter confirm  Esc cancel</Text>
+      <Text color={THEME.muted}>↑↓ 选择  {panel.kind === 'multi-question' ? 'Space 切换  ' : ''}Enter 确认  Esc 取消</Text>
     </Box>
   )
 }
