@@ -1,31 +1,26 @@
-# Web-to-terminal capability mapping
+# Capability mapping
 
-Both surfaces call the same underlying service; only presentation changes.
+The terminal, JSON automation surface, and future UIs share the same services. Presentation changes; domain operations do not.
 
-| Capability | Terminal entry | Harness service | Effect |
+| Capability | Entry | Runtime or module | Effect |
 |---|---|---|---|
-| Prompt / cancel | composer / Ctrl+C | `Agent.followup` / `Agent.cancel` | execute |
-| Slash commands | `/` menu | `CommandRuntime.list/execute` | execute |
-| Models | `/models`, `/model` | `LlmRuntime`, `ModelSelectionRef` | read/write |
-| Credentials | `/credentials` | `CredentialProvider` | read/write |
-| Permission | `/permission`, decision panel | `PermissionPresetService`, approval events | write |
-| Plan / goal | dynamic commands | `CommandRuntime` | write |
-| Agent presets | `/presets`, `/preset` | `AgentPresets` | read/write |
-| Sessions | `/new`, `/sessions`, `/resume` | `AgentFactory`, `SessionQueryEngine` | read/write |
-| Session search | `/sessions <query>` | `SessionQueryEngine.searchSessions/filterEvents` | read |
-| Session statistics | `/stats` | `SessionProjectionRegistry` | read |
-| Rename / export | `/rename`, `/export` | `SessionTitleService`, query + attachment storage | read/write |
-| Attachments | `/attach` | `AttachmentStore` | write |
-| Skills / subagents | `/skills`, `/subagents` | scoped registries and child-session catalog | read/execute |
-| Tools / workflow / deliverables | transcript cards + dynamic commands | agent runtime and durable events | execute/read |
-| Approvals / questions | keyboard decision panels | approval and user-question providers | write |
+| Prompt and cancel | composer, Ctrl+C | `Agent.followup`, `Agent.cancel` | execute |
+| Dynamic commands | `/` menu | `CommandRuntime` | execute |
+| Models and credentials | `/models`, `/model`, `/credentials`, `/doctor` | `LlmRuntime`, `CredentialProvider` | read/write |
+| Sessions | `/new`, `/sessions`, `/resume`, `/rename` | `AgentFactory`, `SessionQueryEngine`, `SessionTitleService` | read/write |
+| Checkpoint and restore | `/checkpoint`, `/checkpoints`, `/restore` | `CheckpointManager` | write |
+| Repository context | `/map`, automatic first-prompt injection | `buildRepoMap` | read |
+| Verification | `/validate`, after-turn policy, recipes | validation runner | execute |
+| Harness approval | `/permission`, decision panel | `PermissionPresetService`, approval events | write |
+| Granular policy | `/policy` | `PermissionPolicyStore` | write |
+| Skills and subagents | `/skills`, `/subagents` | scoped registries | read/execute |
+| MCP | `/mcp add/remove/test/reload` | Loader and managed profile patch | read/write |
+| Recipes | `/recipes`, `/recipe` | `RecipeRegistry`, `Agent.followup` | execute |
+| Machine mode | `--json`, `--jsonl` | controller snapshot adapter | execute |
+| Attachments and export | `/attach`, `/export` | `AttachmentStore`, session query | read/write |
 | Jobs | `/jobs`, `/job-read`, `/job-kill` | `JobsService` | read/write |
-| Trajectory | `/trajectory` | `Session.events` | read |
-| Workspace | `/workspace` | `WorkspaceRegistry` | write |
-| Settings / plugins | `/settings`, `/plugins` | `SettingsProvider`, `PluginInventoryGateway` | read/write |
-| Session feedback | `/feedback` | Harness command registry | write |
-| Message feedback | `/message-feedback` | `MessageFeedbackService` | read/write |
+| Settings and plugins | `/settings`, `/plugins` | `SettingsProvider`, plugin inventory | read/write |
+| Feedback | `/feedback`, `/message-feedback` | command runtime, `MessageFeedbackService` | read/write |
 
-Browser-only visual mechanics—mouse navigation, modal placement, and download dialogs—are replaced by terminal navigation, text panels, and filesystem paths. They do not introduce separate domain operations.
-
-The executable source of truth is `src/capability-matrix.ts`; tests require every row to name an entry, service, effect, and verification id.
+The executable source of truth is `src/capability-matrix.ts`. Tests require every row to name an entry, service, effect, and
+verification id.

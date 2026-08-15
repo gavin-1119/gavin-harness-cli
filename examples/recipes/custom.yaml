@@ -1,0 +1,16 @@
+version: 1
+id: focused-fix
+name: Focused fix
+description: Inspect, implement, and verify one narrowly scoped change.
+stopOnValidationFailure: true
+steps:
+  - name: inspect
+    prompt: |
+      In {{cwd}}, inspect the existing implementation for this request:
+      {{input}}
+      Explain the likely files and risks before editing.
+  - name: implement
+    prompt: |
+      Implement the requested change using the repository's existing patterns.
+      Preserve unrelated user work and summarize the files changed.
+    validate: [typecheck, test]

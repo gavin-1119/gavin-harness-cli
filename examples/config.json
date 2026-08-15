@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "checkpoints": {
+    "enabled": true,
+    "maxEntries": 30
+  },
+  "repoMap": {
+    "autoInject": true,
+    "maxChars": 6000
+  },
+  "validation": {
+    "afterTurn": true,
+    "autoRepair": true,
+    "checks": [
+      {
+        "name": "typecheck",
+        "command": "pnpm typecheck",
+        "timeoutMs": 120000
+      },
+      {
+        "name": "test",
+        "command": "pnpm test",
+        "timeoutMs": 300000
+      }
+    ]
+  }
+}

@@ -6,11 +6,12 @@ describe('TUI capability matrix', () => {
     const ids = TUI_CAPABILITIES.map(capability => capability.id)
     expect(new Set(ids).size).toBe(ids.length)
     expect(ids).toEqual([
-      'prompt', 'cancel', 'commands', 'model', 'credentials', 'permission', 'plan', 'goal',
+      'prompt', 'cancel', 'commands', 'model', 'credentials', 'checkpoints', 'repo-map', 'validation',
+      'permission', 'permission-rules', 'plan', 'goal',
       'preset', 'sessions', 'session-search', 'session-stats', 'rename', 'export',
       'attachments', 'skills', 'subagents', 'tools', 'approvals', 'questions', 'jobs',
       'workflows', 'deliverables', 'trajectory', 'workspace', 'settings', 'plugins',
-      'session-feedback', 'message-feedback',
+      'mcp-management', 'recipes', 'automation', 'session-feedback', 'message-feedback',
     ])
   })
 

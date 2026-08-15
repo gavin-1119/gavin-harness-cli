@@ -1,5 +1,6 @@
 import React from 'react'
 import { Box, Text } from 'ink'
+import { THEME } from '../brand.js'
 import type { TuiControllerSnapshot } from '../controller.js'
 import { STATUS_MODEL_MIN, STATUS_SESSION_MIN } from '../layout.js'
 
@@ -10,7 +11,7 @@ export function StatusLine({ snapshot, columns }: {
   const permission = snapshot.permission ?? 'approval'
   return (
     <Box borderStyle="single" borderLeft={false} borderRight={false} borderBottom={false}>
-      <Text color="#4D6BFE">{snapshot.phase === 'running' ? '● working' : '◆ ready'}</Text>
+      <Text color={THEME.accent}>{snapshot.phase === 'running' ? '● working' : '◆ ready'}</Text>
       <Text> · {permission}</Text>
       {columns >= STATUS_MODEL_MIN && snapshot.model !== undefined ? <Text> · {snapshot.model}</Text> : null}
       {columns >= STATUS_SESSION_MIN && snapshot.sessionId !== undefined ? <Text dimColor> · {snapshot.sessionId}</Text> : null}

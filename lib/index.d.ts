@@ -11,10 +11,27 @@ export declare const TERMINAL_COMMANDS: readonly [{
     readonly source: "terminal";
     readonly hint: "<path>";
 }, {
+    readonly name: "checkpoint";
+    readonly description: "Create a safe workspace checkpoint";
+    readonly source: "terminal";
+    readonly hint: "[label]";
+}, {
+    readonly name: "checkpoints";
+    readonly description: "List workspace checkpoints";
+    readonly source: "terminal";
+}, {
+    readonly name: "config";
+    readonly description: "Show the effective project configuration";
+    readonly source: "terminal";
+}, {
     readonly name: "credentials";
     readonly description: "Inspect or update credential references";
     readonly source: "terminal";
     readonly hint: "<status|set|unset> …";
+}, {
+    readonly name: "doctor";
+    readonly description: "Check model, credential, and MCP readiness";
+    readonly source: "terminal";
 }, {
     readonly name: "exit";
     readonly description: "Quit the terminal session";
@@ -27,6 +44,10 @@ export declare const TERMINAL_COMMANDS: readonly [{
 }, {
     readonly name: "help";
     readonly description: "Show terminal commands";
+    readonly source: "terminal";
+}, {
+    readonly name: "init";
+    readonly description: "Create project configuration, policy, and recipe examples";
     readonly source: "terminal";
 }, {
     readonly name: "job-kill";
@@ -42,6 +63,16 @@ export declare const TERMINAL_COMMANDS: readonly [{
     readonly name: "jobs";
     readonly description: "List background jobs";
     readonly source: "terminal";
+}, {
+    readonly name: "map";
+    readonly description: "Build or configure the repository map";
+    readonly source: "terminal";
+    readonly hint: "[query|inject on|off]";
+}, {
+    readonly name: "mcp";
+    readonly description: "List, add, remove, test, or reload MCP clients";
+    readonly source: "terminal";
+    readonly hint: "[list|add|remove|test|reload] …";
 }, {
     readonly name: "model";
     readonly description: "Show or switch this session model";
@@ -65,6 +96,11 @@ export declare const TERMINAL_COMMANDS: readonly [{
     readonly description: "List loaded Harness plugins";
     readonly source: "terminal";
 }, {
+    readonly name: "policy";
+    readonly description: "Inspect or edit granular approval rules";
+    readonly source: "terminal";
+    readonly hint: "[default|add|remove] …";
+}, {
     readonly name: "preset";
     readonly description: "Start a new session with an agent preset";
     readonly source: "terminal";
@@ -78,6 +114,20 @@ export declare const TERMINAL_COMMANDS: readonly [{
     readonly description: "Rename the active session";
     readonly source: "terminal";
     readonly hint: "<title>";
+}, {
+    readonly name: "recipe";
+    readonly description: "Show or run a reusable recipe";
+    readonly source: "terminal";
+    readonly hint: "<id> [input]";
+}, {
+    readonly name: "recipes";
+    readonly description: "List reusable recipes";
+    readonly source: "terminal";
+}, {
+    readonly name: "restore";
+    readonly description: "Restore a workspace checkpoint into a new session";
+    readonly source: "terminal";
+    readonly hint: "<checkpoint-id>";
 }, {
     readonly name: "resume";
     readonly description: "Resume a persisted session";
@@ -109,6 +159,11 @@ export declare const TERMINAL_COMMANDS: readonly [{
     readonly name: "trajectory";
     readonly description: "Show the durable session event trajectory";
     readonly source: "terminal";
+}, {
+    readonly name: "validate";
+    readonly description: "Run configured or detected validation checks";
+    readonly source: "terminal";
+    readonly hint: "[check …]";
 }, {
     readonly name: "workspace";
     readonly description: "Start a session in another workspace";

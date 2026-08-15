@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
-  credentialsOperation, messageFeedbackOperation, modelsOperation, sessionSearchOperation, settingsOperation,
+  credentialsOperation, doctorOperation, mcpStatusOperation, messageFeedbackOperation, modelReadinessNotice,
+  modelsOperation, sessionSearchOperation, settingsOperation,
 } from '../src/operations.js'
 
 describe('terminal operations', () => {
@@ -32,6 +33,31 @@ describe('terminal operations', () => {
     }, 'set DEEPSEEK_API_KEY SOURCE_KEY', { SOURCE_KEY: 'private-value' })
     expect(set).toHaveBeenCalledWith('DEEPSEEK_API_KEY', 'private-value')
     expect(text).not.toContain('private-value')
+  })
+
+  it('reports a missing model credential with exact recovery steps', async () => {
+    const credentials = {
+      describe: async () => ({ configured: false, writable: true }),
+      set: async () => {},
+      unset: async () => {},
+    }
+    const selection = { provider: 'deepseek-official', model: 'deepseek-chat' }
+    await expect(modelReadinessNotice(credentials, selection)).resolves.toContain('DEEPSEEK_API_KEY is missing')
+    const text = await doctorOperation(credentials, selection)
+    expect(text).toContain('result: blocked')
+    expect(text).toContain('/credentials set DEEPSEEK_API_KEY SOURCE_DEEPSEEK_KEY')
+  })
+
+  it('reports configured MCP clients without claiming server health', () => {
+    const text = mcpStatusOperation({
+      list: () => ({
+        entries: [{
+          entryId: 'mcp-example', moduleName: '@deepseek-ai/dsh-mcp-client', enabled: true, fiberPhase: 'active',
+        }],
+      }),
+    }, '/profile/cordis.patch.yml')
+    expect(text).toContain('mcp-example  enabled  active')
+    expect(text).toContain('not server health')
   })
 
   it('uses compare-and-set message feedback from the same feedback service', async () => {

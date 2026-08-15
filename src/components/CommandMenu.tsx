@@ -1,5 +1,6 @@
 import React from 'react'
 import { Box, Text } from 'ink'
+import { THEME } from '../brand.js'
 import type { TuiCommand } from '../controller-types.js'
 
 function sourceLabel(source: TuiCommand['source']): string {
@@ -15,7 +16,7 @@ export function CommandMenu({ commands, selected }: {
   return (
     <Box flexDirection="column" paddingLeft={2}>
       {commands.slice(start, start + 8).map((command, index) => (
-        <Text key={`${command.source}:${command.name}`} wrap="truncate-end" {...index + start === selected ? { color: '#4D6BFE' as const } : {}}>
+        <Text key={`${command.source}:${command.name}`} wrap="truncate-end" {...index + start === selected ? { color: THEME.accent } : {}}>
           {index + start === selected ? '❯' : ' '} /{command.name}{command.hint === undefined ? '' : ` ${command.hint}`}
           <Text dimColor>  {command.description}  [{sourceLabel(command.source)}]</Text>
         </Text>

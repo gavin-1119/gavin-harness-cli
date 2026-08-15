@@ -25,6 +25,7 @@ export async function runLineMode(
   })
   try {
     await controller.start(startup.resume)
+    showNotice()
     if (startup.prompt !== undefined) {
       await controller.submit(startup.prompt)
       showNotice()

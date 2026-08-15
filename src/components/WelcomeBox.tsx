@@ -1,8 +1,8 @@
 import React from 'react'
 import { Box, Text } from 'ink'
 import stringWidth from 'string-width'
+import { THEME } from '../brand.js'
 
-const BRAND_COLOR = '#4D6BFE'
 const LEFT_COLUMN_WIDTH = 22
 
 function truncateToWidth(value: string, width: number): string {
@@ -44,15 +44,15 @@ export function WelcomeBox({ title, width, left, right }: {
 
   return (
     <Box flexDirection="column">
-      <Text color={BRAND_COLOR}>{rail}</Text>
-      <Box width={width} borderStyle="round" borderTop={false} borderColor={BRAND_COLOR}>
+      <Text color={THEME.accent}>{rail}</Text>
+      <Box width={width} borderStyle="round" borderTop={false} borderColor={THEME.accent}>
         <Box width={leftWidth} flexShrink={0} flexDirection="column">{left}</Box>
         <Box
           borderStyle="round"
           borderTop={false}
           borderBottom={false}
           borderRight={false}
-          borderColor={BRAND_COLOR}
+          borderColor={THEME.accent}
           flexDirection="column"
           flexGrow={1}
           paddingLeft={1}

@@ -44,13 +44,14 @@
       config:
         default: standard
     - id: tui-startup
-      name: 'deepseek-harness-cli/startup'
+      name: 'gavin-harness-cli/startup'
     - id: tui-runner
-      name: 'deepseek-harness-cli'
+      name: 'gavin-harness-cli'
       inject: [tuiStartup]
       config:
         resume: !!js ctx.tuiStartup.resume
         prompt: !!js ctx.tuiStartup.prompt
+        output: !!js ctx.tuiStartup.output
 
 # Match Web's agent-plane boundary: the selected preset owns these capabilities.
 - id: tool-bash

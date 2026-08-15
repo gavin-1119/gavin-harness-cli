@@ -2,6 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import React from 'react'
 import { render } from 'ink-testing-library'
 import { Box, Text } from 'ink'
+import { THEME } from '../src/brand.js'
 import { CommandMenu } from '../src/components/CommandMenu.js'
 import { Header } from '../src/components/Header.js'
 import { StatusLine } from '../src/components/StatusLine.js'
@@ -27,15 +28,15 @@ function ScreenshotApp(): React.JSX.Element {
         snapshot={snapshot}
         columns={100}
         bannerFacts={{
-          version: '0.1.7',
+          version: '0.1.0',
           latest: {
-            version: '0.1.7',
-            bullets: ['缩放前清理旧帧，避免边框残影'],
+            version: '0.1.0',
+            bullets: ['品牌与界面层已可独立换肤'],
           },
         }}
       />
       <Box borderStyle="single" borderLeft={false} borderRight={false} paddingX={1}>
-        <Text color="#4D6BFE">❯ /</Text>
+        <Text color={THEME.accent}>❯ /</Text>
       </Box>
       <CommandMenu commands={commands} selected={0} />
       <StatusLine snapshot={snapshot} columns={104} />
@@ -54,13 +55,13 @@ const width = 1320
 const lineHeight = 22
 const height = 76 + lines.length * lineHeight + 34
 const body = lines.map((value, index) => {
-  const color = index < 8 ? '#6685ff' : value.includes('❯') ? '#f2f4ff' : '#c9cce0'
+  const color = index < 8 ? '#8B7CFF' : value.includes('❯') ? '#f2f4ff' : '#c9cce0'
   return `<text x="42" y="${70 + index * lineHeight}" fill="${color}">${escape(value)}</text>`
 }).join('\n')
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
 <rect width="100%" height="100%" rx="22" fill="#181825"/>
 <circle cx="28" cy="26" r="7" fill="#ff5f57"/><circle cx="51" cy="26" r="7" fill="#febc2e"/><circle cx="74" cy="26" r="7" fill="#28c840"/>
-<text x="${width / 2}" y="31" text-anchor="middle" fill="#8f93aa" font-family="SFMono-Regular, Menlo, monospace" font-size="14">deepseek-harness-cli</text>
+<text x="${width / 2}" y="31" text-anchor="middle" fill="#8f93aa" font-family="SFMono-Regular, Menlo, monospace" font-size="14">gavin-harness-cli</text>
 <g font-family="SFMono-Regular, Menlo, Consolas, monospace" font-size="16" xml:space="preserve">${body}</g>
 </svg>\n`
 const output = new URL('../docs/assets/', import.meta.url)

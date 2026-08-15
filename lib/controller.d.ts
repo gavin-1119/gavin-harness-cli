@@ -5,12 +5,13 @@ import type { AskUserQuestionAnswer, AskUserQuestionItem } from '@deepseek-ai/ds
 import type { DecisionIntent, DecisionPanelState, LocalCommandDefinition, TranscriptNode, TuiCommand } from './controller-types.js';
 export interface TuiServices {
     start?(resume?: string): Promise<void>;
+    startupNotice?(): Promise<string | undefined>;
     listCommands(): readonly CommandDescriptor[];
     listSkills(): readonly LocalCommandDefinition[];
     listTerminalCommands(): readonly LocalCommandDefinition[];
     executeCommand(line: string, signal: AbortSignal): Promise<CommandResult | undefined>;
     executeTerminalCommand(line: string): Promise<string | undefined>;
-    prompt(text: string): Promise<void>;
+    prompt(text: string): Promise<void | string>;
     steer?(text: string): void;
     cancel(): void;
     flush(): Promise<void>;
@@ -47,6 +48,7 @@ export interface TuiControllerSnapshot {
     readonly panel: DecisionPanelState | null;
     readonly exitRequested?: boolean;
     readonly notice?: string;
+    readonly error?: string;
 }
 export interface TuiControllerPort {
     snapshot(): TuiControllerSnapshot;
@@ -61,6 +63,7 @@ export declare class TuiController {
     private readonly services;
     private phase;
     private notice;
+    private error;
     private active;
     private transcript;
     private readonly eventSequences;

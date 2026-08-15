@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Box, Text, useInput } from 'ink'
 import TextInput from 'ink-text-input'
+import { THEME } from '../brand.js'
 import type { DecisionIntent, DecisionPanelState } from '../controller-types.js'
 
 export type { DecisionIntent } from '../controller-types.js'
@@ -65,7 +66,7 @@ export function DecisionPanel({ panel, dispatch }: {
 
   if (panel.kind === 'custom-question') {
     return (
-      <Box flexDirection="column" borderStyle="round" borderColor="#4D6BFE" paddingX={1}>
+      <Box flexDirection="column" borderStyle="round" borderColor={THEME.accent} paddingX={1}>
         <Text bold>{panel.prompt}</Text>
         <TextInput
           value={custom}
@@ -78,12 +79,12 @@ export function DecisionPanel({ panel, dispatch }: {
   }
 
   return (
-    <Box flexDirection="column" borderStyle="round" borderColor="#4D6BFE" paddingX={1}>
+    <Box flexDirection="column" borderStyle="round" borderColor={THEME.accent} paddingX={1}>
       <Text bold>{panel.kind === 'approval' ? `Allow ${panel.toolName}?` : panel.prompt}</Text>
       {panel.kind === 'approval' && panel.reason !== undefined ? <Text dimColor>{panel.reason}</Text> : null}
       {panel.options.map((option, index) => {
         const mark = panel.kind === 'multi-question' ? (checked.includes(option.label) ? '[x]' : '[ ]') : index === selected ? '◉' : '○'
-        return <Text key={option.label} color={index === selected ? '#4D6BFE' : 'white'}>{index === selected ? '❯' : ' '} {mark} {option.label}</Text>
+        return <Text key={option.label} color={index === selected ? THEME.accent : 'white'}>{index === selected ? '❯' : ' '} {mark} {option.label}</Text>
       })}
       <Text dimColor>↑↓ move  {panel.kind === 'multi-question' ? 'Space toggle  ' : ''}Enter confirm  Esc cancel</Text>
     </Box>

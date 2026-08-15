@@ -5,6 +5,7 @@ export declare const TUI_STARTUP_SERVICE = "tuiStartup";
 export interface TuiStartupValues {
     resume?: string;
     prompt?: string;
+    output?: 'json' | 'jsonl';
 }
 /** Pure parser used by tests and by the Cordis command provider. */
 export declare function parseTuiStartup(args: readonly string[]): TuiStartupValues;

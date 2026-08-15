@@ -12,12 +12,13 @@ import { presentSessionEvent } from './event-presenter.js'
 
 export interface TuiServices {
   start?(resume?: string): Promise<void>
+  startupNotice?(): Promise<string | undefined>
   listCommands(): readonly CommandDescriptor[]
   listSkills(): readonly LocalCommandDefinition[]
   listTerminalCommands(): readonly LocalCommandDefinition[]
   executeCommand(line: string, signal: AbortSignal): Promise<CommandResult | undefined>
   executeTerminalCommand(line: string): Promise<string | undefined>
-  prompt(text: string): Promise<void>
+  prompt(text: string): Promise<void | string>
   steer?(text: string): void
   cancel(): void
   flush(): Promise<void>
@@ -53,6 +54,7 @@ export interface TuiControllerSnapshot {
   readonly panel: DecisionPanelState | null
   readonly exitRequested?: boolean
   readonly notice?: string
+  readonly error?: string
 }
 
 export interface TuiControllerPort {
@@ -74,6 +76,7 @@ type PendingDecision =
 export class TuiController {
   private phase: TuiControllerSnapshot['phase'] = 'idle'
   private notice: string | undefined
+  private error: string | undefined
   private active: AbortController | undefined
   private transcript: readonly TranscriptNode[] = []
   private readonly eventSequences = new Set<number>()
@@ -94,6 +97,8 @@ export class TuiController {
 
   async start(resume?: string): Promise<void> {
     this.phase = 'starting'
+    this.notice = undefined
+    this.error = undefined
     this.notify()
     this.transcript = []
     this.eventSequences.clear()
@@ -109,6 +114,11 @@ export class TuiController {
     try {
       await this.services.start?.(resume)
       for (const event of this.services.events?.() ?? []) this.present(event)
+      try {
+        this.notice = await this.services.startupNotice?.()
+      } catch {
+        this.notice = 'Model readiness could not be checked. Run /doctor for details.'
+      }
     } finally {
       this.phase = 'idle'
       this.notify()
@@ -129,14 +139,17 @@ export class TuiController {
       panel: this.panel,
       exitRequested: this.exitRequested,
       ...(this.notice === undefined ? {} : { notice: this.notice }),
+      ...(this.error === undefined ? {} : { error: this.error }),
     }
   }
 
   async submit(text: string): Promise<void> {
+    this.error = undefined
     try {
       await this.submitInput(text)
     } catch (error: unknown) {
-      this.notice = error instanceof Error ? error.message : String(error)
+      this.error = error instanceof Error ? error.message : String(error)
+      this.notice = this.error
       this.phase = 'idle'
       this.notify()
     }
@@ -150,7 +163,7 @@ export class TuiController {
     const match = SLASH_COMMAND.exec(input)
     if (this.phase === 'running') {
       if (match !== null) {
-        this.notice = 'Slash commands are unavailable while DeepSeek is working.'
+        this.notice = 'Slash commands are unavailable while the agent is working.'
         this.notify()
         return
       }
@@ -195,7 +208,8 @@ export class TuiController {
     this.phase = 'running'
     this.notify()
     try {
-      await this.services.prompt(input)
+      const notice = await this.services.prompt(input)
+      if (notice !== undefined) this.notice = notice
     } finally {
       this.phase = 'idle'
       this.notify()

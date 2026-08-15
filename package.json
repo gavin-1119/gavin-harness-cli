@@ -1,22 +1,29 @@
 {
-  "name": "deepseek-harness-cli",
-  "version": "0.1.7",
-  "description": "A Claude Code-style terminal interface for DeepSeek Harness",
+  "name": "gavin-harness-cli",
+  "version": "0.3.0",
+  "description": "A customizable terminal workspace for DeepSeek Harness",
+  "homepage": "https://github.com/gavin-1119/gavin-harness-cli#readme",
+  "bugs": {
+    "url": "https://github.com/gavin-1119/gavin-harness-cli/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gavin-1119/gavin-harness-cli.git"
+  },
   "type": "module",
   "license": "MIT",
   "private": false,
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/Richard-Yang0130/deepseek-harness-cli.git"
+  "sideEffects": false,
+  "packageManager": "pnpm@11.19.0",
+  "publishConfig": {
+    "access": "public"
   },
-  "bugs": { "url": "https://github.com/Richard-Yang0130/deepseek-harness-cli/issues" },
-  "homepage": "https://github.com/Richard-Yang0130/deepseek-harness-cli#readme",
-  "keywords": ["deepseek", "dsh", "terminal", "tui", "cli", "ai-agent"],
+  "keywords": ["deepseek", "dsh", "terminal", "tui", "cli", "ai-agent", "gavin"],
   "engines": {
-    "node": ">=22.0.0"
+    "node": ">=22.12.0"
   },
   "bin": {
-    "dsh-cli": "bin/dsh-cli.js"
+    "gavin-harness": "bin/gavin-harness.js"
   },
   "main": "lib/index.js",
   "types": "lib/index.d.ts",
@@ -33,6 +40,34 @@
       "types": "./lib/invariant.d.ts",
       "default": "./lib/invariant.js"
     },
+    "./checkpoints": {
+      "types": "./lib/checkpoints.d.ts",
+      "default": "./lib/checkpoints.js"
+    },
+    "./mcp-manager": {
+      "types": "./lib/mcp-manager.d.ts",
+      "default": "./lib/mcp-manager.js"
+    },
+    "./permission-policy": {
+      "types": "./lib/permission-policy.d.ts",
+      "default": "./lib/permission-policy.js"
+    },
+    "./project-config": {
+      "types": "./lib/project-config.d.ts",
+      "default": "./lib/project-config.js"
+    },
+    "./recipes": {
+      "types": "./lib/recipes.d.ts",
+      "default": "./lib/recipes.js"
+    },
+    "./repo-map": {
+      "types": "./lib/repo-map.d.ts",
+      "default": "./lib/repo-map.js"
+    },
+    "./validation": {
+      "types": "./lib/validation.d.ts",
+      "default": "./lib/validation.js"
+    },
     "./cordis.patch.yml": "./cordis.patch.yml",
     "./package.json": "./package.json"
   },
@@ -43,7 +78,15 @@
     "README.md",
     "README.zh.md",
     "LICENSE",
-    "CHANGELOG.md"
+    "NOTICE.md",
+    "SECURITY.md",
+    "SUPPORT.md",
+    "CONTRIBUTING.md",
+    "UI_DESIGN.md",
+    "CHANGELOG.md",
+    "docs",
+    "recipes",
+    "examples"
   ],
   "dsh": {
     "bundle": {
@@ -57,7 +100,9 @@
     "lint": "oxlint src tests scripts",
     "privacy": "tsx scripts/privacy-check.ts",
     "screenshot": "tsx scripts/render-screenshot.tsx",
-    "test": "vitest run"
+    "test": "vitest run",
+    "verify": "pnpm typecheck && pnpm lint && pnpm privacy && pnpm test && pnpm build",
+    "prepack": "pnpm build && pnpm privacy"
   },
   "dependencies": {
     "commander": "^15.0.0",
@@ -66,7 +111,8 @@
     "ink-text-input": "6.0.0",
     "react": "^18.3.1",
     "semver": "^7.7.2",
-    "string-width": "^7.2.0"
+    "string-width": "^7.2.0",
+    "yaml": "^2.9.0"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": ">=4.0.1 <5.0.0",

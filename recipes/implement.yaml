@@ -1,0 +1,21 @@
+version: 1
+id: implement
+name: Implement with verification
+description: Inspect, implement, test, and summarize one requested change.
+stopOnValidationFailure: true
+steps:
+  - name: understand
+    prompt: |
+      Inspect {{cwd}} and determine the smallest coherent implementation for this request:
+      {{input}}
+      Preserve unrelated work and identify the relevant tests before editing.
+  - name: implement
+    prompt: |
+      Implement the agreed change completely. Update tests and user-facing documentation where needed.
+      Do not stop at a plan.
+    validate: [all]
+  - name: finish
+    prompt: |
+      Review the final diff for incomplete work, accidental changes, and release risks.
+      Fix any justified issue and provide a concise handoff.
+    validate: [all]

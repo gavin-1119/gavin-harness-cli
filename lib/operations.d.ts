@@ -29,6 +29,24 @@ export interface CredentialsLike {
     set(ref: never, value: string): Promise<void>;
     unset(ref: never): Promise<void>;
 }
+export interface PluginInventoryLike {
+    list(): {
+        readonly entries: readonly {
+            readonly entryId: unknown;
+            readonly moduleName: string;
+            readonly enabled: boolean;
+            readonly fiberPhase: string | null;
+        }[];
+    };
+}
+export interface ModelSelectionLike {
+    readonly provider?: string;
+    readonly model?: string;
+}
+export declare function credentialRefForProvider(provider?: string): string | undefined;
+export declare function modelReadinessNotice(credentials: CredentialsLike, selection: ModelSelectionLike): Promise<string | undefined>;
+export declare function doctorOperation(credentials: CredentialsLike, selection: ModelSelectionLike, inventory?: PluginInventoryLike): Promise<string>;
+export declare function mcpStatusOperation(inventory: PluginInventoryLike | undefined, configPath: string): string;
 interface FeedbackItem {
     readonly messageId: string;
     readonly rating?: string;
