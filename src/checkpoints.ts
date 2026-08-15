@@ -143,6 +143,9 @@ export class CheckpointManager {
       mkdirSync(info, { recursive: true, mode: 0o700 })
       writeFileSync(join(info, 'exclude'), `${SHADOW_EXCLUDES.join('\n')}\n`, { mode: 0o600 })
     }
+    // A shadow checkpoint must restore the bytes it captured. In particular,
+    // do not inherit Windows' common global core.autocrlf=true setting.
+    this.git(['config', 'core.autocrlf', 'false'])
   }
 
   private git(args: readonly string[], extraEnv: NodeJS.ProcessEnv = {}): string {

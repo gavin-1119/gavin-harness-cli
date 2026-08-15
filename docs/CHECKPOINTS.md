@@ -1,7 +1,8 @@
 # Checkpoints and restore
 
 Gavin Harness keeps source snapshots in an external bare Git object database. It does not require the workspace itself to be a Git
-repository and does not create commits or branches in the user's repository.
+repository and does not create commits or branches in the user's repository. The shadow store disables `core.autocrlf` so restore
+does not silently rewrite captured line endings on Windows.
 
 ## Commands
 

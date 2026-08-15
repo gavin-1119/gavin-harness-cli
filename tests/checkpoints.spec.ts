@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -12,6 +13,9 @@ describe('workspace checkpoints', () => {
     await writeFile(join(cwd, '.env'), 'TOKEN=before\n')
     const manager = new CheckpointManager(cwd, 10, dshHome)
     const checkpoint = manager.create('before edit', 'session-1')
+    expect(execFileSync('git', [
+      `--git-dir=${join(manager.root, 'objects.git')}`, 'config', '--get', 'core.autocrlf',
+    ], { encoding: 'utf8' }).trim()).toBe('false')
 
     await writeFile(join(cwd, 'example.txt'), 'after\n')
     await writeFile(join(cwd, '.env'), 'TOKEN=after\n')
